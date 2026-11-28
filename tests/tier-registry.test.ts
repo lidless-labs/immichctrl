@@ -15,6 +15,7 @@ import * as url from "node:url";
 import { API } from "typescript/unstable/sync";
 import * as ts from "typescript/unstable/ast";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { registerLibraryTools } from "../src/tools/libraries.js";
 import { registerSystemTools } from "../src/tools/system.js";
 import { registerAssetTools } from "../src/tools/assets.js";
 import { registerSearchTools } from "../src/tools/search.js";
@@ -177,9 +178,10 @@ function deriveTiers(): Map<string, Tier> {
 
 // Register every production Immich MCP tool onto a real McpServer. Centralized
 // so the finalizeToolRegistry tests (positive and fail-closed) register the
-// identical 74-tool set the production server does.
+// identical 76-tool set the production server does.
 function registerAllTools(server: McpServer, config: Config): void {
   registerSystemTools(server, config);
+  registerLibraryTools(server, config);
   registerAssetTools(server, config);
   registerSearchTools(server, config);
   registerAlbumTools(server, config);
@@ -204,8 +206,8 @@ const derived = deriveTiers();
 const TIERED_ABOVE_GATE = new Set(["immich_remove_assets_from_album", "immich_remove_tag_from_assets"]);
 
 describe("tier-registry (Immich Runbook Step 2)", () => {
-  it("derives a tier for every one of the 74 server.tool handlers", () => {
-    expect(derived.size).toBe(74);
+  it("derives a tier for every one of the 76 server.tool handlers", () => {
+    expect(derived.size).toBe(76);
   });
 
   it("every derived tier matches TOOL_REGISTRY.tierFor", () => {
@@ -251,7 +253,7 @@ describe("tier-registry (Immich Runbook Step 2)", () => {
       }
     )._registeredTools;
     const names = Object.keys(reg);
-    expect(names).toHaveLength(74);
+    expect(names).toHaveLength(76);
     expect([...names].sort()).toEqual([...derived.keys()].sort());
     for (const name of names) {
       expect(reg[name]!.annotations).toEqual(TOOL_REGISTRY.annotationsFor(name));
@@ -268,7 +270,7 @@ describe("tier-registry (Immich Runbook Step 2)", () => {
       }
     )._registeredTools;
     const realNames = Object.keys(reg);
-    expect(realNames).toHaveLength(74);
+    expect(realNames).toHaveLength(76);
 
     // Snapshot annotations BEFORE finalize for every real registered tool. The
     // SDK leaves annotations undefined when a tool is registered without an
@@ -288,7 +290,7 @@ describe("tier-registry (Immich Runbook Step 2)", () => {
       {},
       async () => ({ content: [] }),
     );
-    expect(Object.keys(reg)).toHaveLength(75);
+    expect(Object.keys(reg)).toHaveLength(77);
 
     expect(() => finalizeToolRegistry(server)).toThrow();
 

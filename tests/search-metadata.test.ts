@@ -21,6 +21,7 @@ import { registerPeopleTools } from "../src/tools/people.js";
 import { registerSearchTools } from "../src/tools/search.js";
 import { registerSharedLinkTools } from "../src/tools/shared-links.js";
 import { registerStackTools } from "../src/tools/stacks.js";
+import { registerLibraryTools } from "../src/tools/libraries.js";
 import { registerSystemTools } from "../src/tools/system.js";
 import { registerTagTools } from "../src/tools/tags.js";
 import { registerTrashTools } from "../src/tools/trash.js";
@@ -41,6 +42,7 @@ type RegisteredTool = {
 function registerAllTools(): Record<string, RegisteredTool> {
   const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
   registerSystemTools(server, testConfig);
+  registerLibraryTools(server, testConfig);
   registerAssetTools(server, testConfig);
   registerSearchTools(server, testConfig);
   registerAlbumTools(server, testConfig);
@@ -75,8 +77,8 @@ const registered = registerAllTools();
 const registeredNames = Object.keys(registered).sort();
 
 describe("search metadata (Immich Runbook Step 3)", () => {
-  it("covers exactly all 74 registered tools", () => {
-    expect(registeredNames).toHaveLength(74);
+  it("covers exactly all 76 registered tools", () => {
+    expect(registeredNames).toHaveLength(76);
     expect(Object.keys(TOOL_SEARCH_META).sort()).toEqual(registeredNames);
   });
 

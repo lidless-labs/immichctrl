@@ -6,6 +6,7 @@
 
 export const DOMAINS = Object.freeze([
   "system",
+  "libraries",
   "assets",
   "search",
   "albums",
@@ -37,6 +38,10 @@ export const TOOL_SEARCH_META: Readonly<Record<string, ToolSearchMeta>> = Object
   immich_get_server_statistics: entry("system", ["totals", "census", "headcount"]),
   immich_get_capabilities: entry("system", ["modules", "availability", "support"]),
   immich_get_storage: entry("system", ["disk", "capacity", "quota"]),
+
+  // libraries.ts
+  immich_list_libraries: entry("libraries", ["folders", "catalog", "mounts"]),
+  immich_get_library_statistics: entry("libraries", ["totals", "images", "videos"]),
 
   // assets.ts
   immich_list_assets: entry("assets", ["library", "browse", "inventory"]),

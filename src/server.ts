@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getConfig, type Config } from "./config.js";
+import { registerLibraryTools } from "./tools/libraries.js";
 import { registerSystemTools } from "./tools/system.js";
 import { registerAssetTools } from "./tools/assets.js";
 import { registerSearchTools } from "./tools/search.js";
@@ -28,6 +29,7 @@ export function createMcpServer(config: Config = getConfig()): McpServer {
   });
 
   registerSystemTools(server, config);
+  registerLibraryTools(server, config);
   registerAssetTools(server, config);
   registerSearchTools(server, config);
   registerAlbumTools(server, config);

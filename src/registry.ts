@@ -103,6 +103,10 @@ const IMMICH_TOOL_TIERS: Record<string, ToolTier> = {
   immich_get_capabilities: "read",
   immich_get_storage: "read",
 
+  // libraries.ts
+  immich_list_libraries: "read",
+  immich_get_library_statistics: "read",
+
   // assets.ts
   immich_list_assets: "read",
   immich_get_asset: "read",

@@ -39,6 +39,7 @@ export function installFakeSdk(): void {
     const fns = [
       "pingServer", "getServerVersion", "getServerConfig", "getServerFeatures",
       "getServerStatistics", "getStorage",
+      "getAllLibraries", "getLibraryStatistics",
       "searchAssets", "getAssetInfo", "getAssetStatistics", "getAssetOriginalPath",
       "getAssetThumbnailPath", "uploadAsset", "updateAsset", "updateAssets", "deleteAssets",
       "searchSmart", "searchRandom",

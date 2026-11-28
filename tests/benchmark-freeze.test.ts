@@ -9,6 +9,7 @@ installFakeSdk();
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Config } from "../src/config.js";
+import { registerLibraryTools } from "../src/tools/libraries.js";
 import { registerSystemTools } from "../src/tools/system.js";
 import { registerAssetTools } from "../src/tools/assets.js";
 import { registerSearchTools } from "../src/tools/search.js";
@@ -70,6 +71,7 @@ function createRegisteredServer(allowWrites: boolean): McpServer {
   const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
   const config = cfg(allowWrites);
   registerSystemTools(server, config);
+  registerLibraryTools(server, config);
   registerAssetTools(server, config);
   registerSearchTools(server, config);
   registerAlbumTools(server, config);
@@ -174,7 +176,7 @@ describe("dynamic-tools benchmark freeze", () => {
 
   it("keeps every expected or accepted alternative label registered", () => {
     const registered = new Set(Object.keys(registeredTools(createRegisteredServer(false))));
-    expect(registered.size).toBe(74);
+    expect(registered.size).toBe(76);
 
     const unknown: Array<{ id: string; tool: string }> = [];
     for (const prompt of frozen.prompts) {
