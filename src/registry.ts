@@ -67,7 +67,10 @@ export function createToolRegistry(tiers: Record<string, ToolTier>): ToolRegistr
   return {
     tiers: frozen,
     tierFor,
-    annotationsFor: (name) => annotationsForTier(tierFor(name)),
+    annotationsFor: (name) => ({
+      ...annotationsForTier(tierFor(name)),
+      ...(/^immich_(update|delete)_/.test(name) ? { idempotentHint: true } : {}),
+    }),
     assertNoDrift(registeredNames) {
       const registered = new Set(registeredNames);
       const declared = new Set(Object.keys(frozen));

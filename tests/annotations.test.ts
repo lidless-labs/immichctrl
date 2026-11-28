@@ -45,6 +45,18 @@ describe("kit tool annotations", () => {
     }
   });
 
+  it("marks update and delete tools idempotent", () => {
+    const server = createMcpServer(config);
+    const reg = (server as unknown as {
+      _registeredTools: Record<string, { annotations?: ToolAnnotations }>;
+    })._registeredTools;
+    for (const [name, tool] of Object.entries(reg)) {
+      if (/^immich_(update|delete)_/.test(name)) {
+        expect(tool.annotations, name).toMatchObject({ idempotentHint: true });
+      }
+    }
+  });
+
   it("keeps the three-tier meaning: reads read-only, safe writes non-destructive, destructive fail-closed", () => {
     expect(annotationsForTier("read")).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     expect(annotationsForTier("safe-write")).toMatchObject({ readOnlyHint: false, destructiveHint: false });
