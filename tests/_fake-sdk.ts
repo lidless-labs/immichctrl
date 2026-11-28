@@ -8,15 +8,21 @@ export interface SdkCall {
 export const sdkCalls: SdkCall[] = [];
 export const sdkResponses = new Map<string, unknown>();
 export const sdkErrors = new Map<string, unknown>();
+export const sdkResponseQueues = new Map<string, unknown[]>();
 
 export function resetFakeSdk(): void {
   sdkCalls.length = 0;
   sdkResponses.clear();
   sdkErrors.clear();
+  sdkResponseQueues.clear();
 }
 
 export function mockSdkResponse(fn: string, value: unknown): void {
   sdkResponses.set(fn, value);
+}
+
+export function mockSdkResponses(fn: string, values: unknown[]): void {
+  sdkResponseQueues.set(fn, [...values]);
 }
 
 export function mockSdkError(fn: string, error: unknown): void {
@@ -30,7 +36,8 @@ function makeFakeFn(fn: string) {
       const e = sdkErrors.get(fn);
       throw e instanceof Error ? e : new Error(String(e));
     }
-    return Promise.resolve(sdkResponses.get(fn));
+    const queue = sdkResponseQueues.get(fn);
+    return Promise.resolve(queue?.length ? queue.shift() : sdkResponses.get(fn));
   };
 }
 
@@ -45,7 +52,7 @@ export function installFakeSdk(): void {
       "searchSmart", "searchRandom",
       "getAllAlbums", "getAlbumInfo", "createAlbum", "updateAlbumInfo", "deleteAlbum",
       "addAssetsToAlbum", "removeAssetFromAlbum", "getAlbumStatistics",
-      "getAllPeople", "getPerson", "updatePerson", "mergePersonLegacy", "getPersonStatistics",
+      "getAllPeople", "getPerson", "updatePerson", "mergePeople", "getPersonStatistics",
       "getAllTags", "getTagById", "createTag", "updateTag", "deleteTag", "tagAssets", "untagAssets",
       "getAllSharedLinks", "getSharedLinkById", "createSharedLink", "updateSharedLink", "removeSharedLink",
       "getActivities", "createActivity", "deleteActivity", "getActivityStatistics",

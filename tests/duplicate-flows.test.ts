@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import { z } from "zod";
-import { installFakeSdk, resetFakeSdk, sdkCalls, mockSdkResponse } from "./_fake-sdk.js";
+import { installFakeSdk, resetFakeSdk, sdkCalls, mockSdkResponse, mockSdkResponses } from "./_fake-sdk.js";
 installFakeSdk();
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
@@ -50,6 +50,12 @@ interface ToolResult {
 function parsePayload(out: unknown): Record<string, unknown> {
   const r = out as ToolResult;
   return JSON.parse(r.content[0]!.text) as Record<string, unknown>;
+}
+
+function mockAlbumAssets(ids: string[]): void {
+  mockSdkResponse("searchAssets", {
+    assets: { items: ids.map((id) => ({ id })), total: ids.length },
+  });
 }
 
 describe("duplicate-flows", () => {
@@ -410,27 +416,48 @@ describe("duplicate-flows", () => {
   });
 
   describe("buildAssetAlbumIndex", () => {
-    it("builds the right map from mocked getAllAlbums + getAlbumInfo", async () => {
+    it("builds the right map from 3.x album metadata and album-scoped searches", async () => {
       resetFakeSdk();
       mockSdkResponse("getAllAlbums", [
-        { id: "alb-1", albumName: "Vacation" },
-        { id: "alb-2", albumName: "Family" },
+        { id: "alb-1", albumName: "Vacation", assetCount: 2 },
+        { id: "alb-2", albumName: "Family", assetCount: 2 },
       ]);
-      // _fake-sdk only stores one response per fn, so getAlbumInfo returns the same
-      // payload for both album fetches. Use a single album in the in-album set.
-      mockSdkResponse("getAlbumInfo", {
-        albumName: "Vacation",
-        assets: [{ id: "asset-a" }, { id: "asset-b" }],
-      });
+      mockAlbumAssets(["asset-a", "asset-b"]);
       const idx = await buildAssetAlbumIndex();
-      // Both album fetches return the same fixture, so each asset ends up tagged twice.
+      // Both album-scoped searches return the same fixture, so each asset belongs to both albums.
       expect(idx.get("asset-a")!.length).toBe(2);
       expect(idx.get("asset-b")!.length).toBe(2);
-      // Album ids come from the parent loop's `album` (alb-1 first, then alb-2).
+      // Album IDs come from the parent album rows.
       expect(idx.get("asset-a")!.map((x) => x.id).sort()).toEqual(["alb-1", "alb-2"]);
       // Album name resolves from the detail fixture.
       expect(idx.get("asset-a")![0]!.name).toBe("Vacation");
       expect(idx.get("asset-z")).toBeUndefined();
+      expect(sdkCalls.filter((call) => call.fn === "searchAssets").map((call) => call.args[0])).toEqual([
+        { metadataSearchDto: { albumIds: ["alb-1"], size: 1000, page: 1 } },
+        { metadataSearchDto: { albumIds: ["alb-2"], size: 1000, page: 1 } },
+      ]);
+    });
+
+    it("paginates album membership searches", async () => {
+      resetFakeSdk();
+      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "Vacation", assetCount: 1001 }]);
+      mockSdkResponses("searchAssets", [
+        { assets: { items: Array.from({ length: 1000 }, (_, i) => ({ id: "asset-" + i })), total: 1001 } },
+        { assets: { items: [{ id: "asset-1000" }], total: 1001 } },
+      ]);
+      const index = await buildAssetAlbumIndex();
+      expect(index.size).toBe(1001);
+      expect(sdkCalls.filter((call) => call.fn === "searchAssets").map((call) => call.args[0])).toEqual([
+        { metadataSearchDto: { albumIds: ["alb-1"], size: 1000, page: 1 } },
+        { metadataSearchDto: { albumIds: ["alb-1"], size: 1000, page: 2 } },
+      ]);
+    });
+
+    it("throws when assetCount is positive but album search returns no assets", async () => {
+      resetFakeSdk();
+      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "A", assetCount: 2 }]);
+      mockAlbumAssets([]);
+      await expect(buildAssetAlbumIndex()).rejects.toThrow(/reports 2 assets, but album search returned none/);
     });
 
     it("v0.4.1: throws when getAllAlbums throws (fail-fast, not fail-open)", async () => {
@@ -444,11 +471,11 @@ describe("duplicate-flows", () => {
       await expect(buildAssetAlbumIndex()).rejects.toThrow(/boom/);
     });
 
-    it("v0.4.1: throws when getAlbumInfo throws on any individual album", async () => {
+    it("throws when album-scoped search fails for any individual album", async () => {
       resetFakeSdk();
-      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "A" }]);
+      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "A", assetCount: 1 }]);
       const { mockSdkError } = await import("./_fake-sdk.js");
-      mockSdkError("getAlbumInfo", new Error("forbidden"));
+      mockSdkError("searchAssets", new Error("forbidden"));
       await expect(buildAssetAlbumIndex()).rejects.toThrow(/forbidden/);
     });
   });
@@ -548,12 +575,8 @@ describe("duplicate-flows", () => {
 
     it("immich_find_byte_dupes with albumAware flags buckets with multiple in-album members", async () => {
       resetFakeSdk();
-      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "A" }]);
-      // Mocked single album payload contains BOTH k1 and d1 -> two in-album bucket members.
-      mockSdkResponse("getAlbumInfo", {
-        albumName: "A",
-        assets: [{ id: "k1" }, { id: "d1" }],
-      });
+      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "A", assetCount: 2 }]);
+      mockAlbumAssets(["k1", "d1"]);
       mockSdkResponse("getAssetDuplicates", [
         {
           duplicateId: "g1",
@@ -848,9 +871,9 @@ describe("duplicate-flows", () => {
       const out = await callTool(server, "immich_find_byte_dupes", { albumAware: false });
       const body = parsePayload(out);
       expect(body.totalCandidates).toBe(1);
-      // The crucial assertion: no getAllAlbums or getAlbumInfo SDK call happened.
+      // The crucial assertion: no album metadata or asset search was needed.
       expect(sdkCalls.some((c) => c.fn === "getAllAlbums")).toBe(false);
-      expect(sdkCalls.some((c) => c.fn === "getAlbumInfo")).toBe(false);
+      expect(sdkCalls.some((c) => c.fn === "searchAssets")).toBe(false);
     });
   });
 
@@ -882,11 +905,8 @@ describe("duplicate-flows", () => {
 
     it("with one in-album asset, recommendation.keeperId is that asset and rationale mentions albums", async () => {
       resetFakeSdk();
-      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "Vacation" }]);
-      mockSdkResponse("getAlbumInfo", {
-        albumName: "Vacation",
-        assets: [{ id: "a2" }],
-      });
+      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "Vacation", assetCount: 1 }]);
+      mockAlbumAssets(["a2"]);
       mockSdkResponse("getAssetDuplicates", [
         {
           duplicateId: validId,
@@ -911,12 +931,8 @@ describe("duplicate-flows", () => {
 
     it("with multiple in-album assets, recommendation is null", async () => {
       resetFakeSdk();
-      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "A" }]);
-      // Mocked single album returns BOTH a1 and a2 -> two in-album bucket members.
-      mockSdkResponse("getAlbumInfo", {
-        albumName: "A",
-        assets: [{ id: "a1" }, { id: "a2" }],
-      });
+      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "A", assetCount: 2 }]);
+      mockAlbumAssets(["a1", "a2"]);
       mockSdkResponse("getAssetDuplicates", [
         {
           duplicateId: validId,
@@ -987,11 +1003,8 @@ describe("duplicate-flows", () => {
 
     it("v0.4.1: rationale does NOT include 'oldest' when album signal alone drives the pick", async () => {
       resetFakeSdk();
-      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "Vacation" }]);
-      mockSdkResponse("getAlbumInfo", {
-        albumName: "Vacation",
-        assets: [{ id: "a2" }],
-      });
+      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "Vacation", assetCount: 1 }]);
+      mockAlbumAssets(["a2"]);
       mockSdkResponse("getAssetDuplicates", [
         {
           duplicateId: validId,
@@ -1155,11 +1168,8 @@ describe("duplicate-flows", () => {
       // Two in-album assets -> flagged. Verify shape has no fake keeper or
       // discardIds that downstream tools could misuse.
       resetFakeSdk();
-      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "A" }]);
-      mockSdkResponse("getAlbumInfo", {
-        albumName: "A",
-        assets: [{ id: "k1" }, { id: "d1" }],
-      });
+      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "A", assetCount: 2 }]);
+      mockAlbumAssets(["k1", "d1"]);
       mockSdkResponse("getAssetDuplicates", [
         {
           duplicateId: "g1",
@@ -1192,11 +1202,8 @@ describe("duplicate-flows", () => {
 
     it("CSV row for a flagged bucket has empty keeperId and discardIds cells", async () => {
       resetFakeSdk();
-      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "A" }]);
-      mockSdkResponse("getAlbumInfo", {
-        albumName: "A",
-        assets: [{ id: "k1" }, { id: "d1" }],
-      });
+      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "A", assetCount: 2 }]);
+      mockAlbumAssets(["k1", "d1"]);
       mockSdkResponse("getAssetDuplicates", [
         {
           duplicateId: "g1",
@@ -1667,12 +1674,9 @@ describe("duplicate-flows", () => {
 
     it("excludeAlbumAssets: true (default) skips bucket members that are in albums", async () => {
       resetFakeSdk();
-      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "Curated" }]);
-      mockSdkResponse("getAlbumInfo", {
-        albumName: "Curated",
-        // Asset "b" lives in an album; it must be skipped under default exclude.
-        assets: [{ id: "b" }],
-      });
+      mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "Curated", assetCount: 1 }]);
+      // Asset "b" lives in an album; it must be skipped under default exclude.
+      mockAlbumAssets(["b"]);
       mockSdkResponse("getAssetDuplicates", [
         {
           duplicateId: "g1",
@@ -1734,7 +1738,7 @@ describe("duplicate-flows", () => {
       expect(body.totalBuckets).toBe(1);
       // Confirm no album fetches happened.
       expect(sdkCalls.some((c) => c.fn === "getAllAlbums")).toBe(false);
-      expect(sdkCalls.some((c) => c.fn === "getAlbumInfo")).toBe(false);
+      expect(sdkCalls.some((c) => c.fn === "searchAssets")).toBe(false);
     });
 
     it("skips trashed assets entirely (active library only)", async () => {

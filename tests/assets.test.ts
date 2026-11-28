@@ -192,18 +192,19 @@ describe("path upload confinement", () => {
     expect(sdkCalls).toHaveLength(0);
   });
 
-  it("uploads a regular file inside the root with its handle metadata", async () => {
+  it("uploads a regular file inside the root with 3.x-supported metadata", async () => {
     const stat = await fs.stat(inside);
     const out = await upload(inside);
     expect(out.isError).toBeFalsy();
     const call = sdkCalls.find((c) => c.fn === "uploadAsset")!;
     const args = call.args[0] as { assetMediaCreateDto: {
-      assetData: File; deviceAssetId: string; fileCreatedAt: string; fileModifiedAt: string;
+      assetData: File; fileCreatedAt: string; fileModifiedAt: string;
     } };
     expect(await args.assetMediaCreateDto.assetData.text()).toBe("photo bytes");
-    expect(args.assetMediaCreateDto.deviceAssetId).toBe(`photo.jpg-${stat.mtimeMs}`);
     expect(args.assetMediaCreateDto.fileCreatedAt).toBe(stat.mtime.toISOString());
     expect(args.assetMediaCreateDto.fileModifiedAt).toBe(stat.mtime.toISOString());
+    expect(args.assetMediaCreateDto).not.toHaveProperty("deviceAssetId");
+    expect(args.assetMediaCreateDto).not.toHaveProperty("deviceId");
   });
 
   it("refuses a directory inside the root", async () => {

@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file. Format foll
 ## [Unreleased]
 
 ### Changed
+- Upgraded `@immich/sdk` from 2.7.5 to 3.4.2. People merges now use `mergePeople` with the target included in the IDs list. Album membership is resolved through paginated album-scoped asset searches so album-aware dedupe keeps protecting curated assets. The upload `deviceId` input remains for compatibility but is ignored by Immich 3.x.
 - Raised the MCP SDK floor to `^1.32.2` and refreshed existing dependencies to patched releases (including `effect` 3.21.4 to 3.22.5) and raised the Zod floor to `^3.25.76` to match the SDK peer range. The remaining audit findings need Zod or Vitest major upgrades.
 - Bumped `@lidless-labs/effect-operator-kit` to `1505318b2625fc273c51018389e2c61677e073d7`. Tool results, including error results, are now capped at 90,000 UTF-8 bytes. An oversize result is cut with a `[truncated: output was N bytes, limit is M bytes ...]` marker and carries `structuredContent: { truncated: true, ... }`. Results under the cap keep the existing content-only, 2-space JSON shape.
 - Tool annotations are now built with the kit's `annotationsForTier`. Reads and destructive tools keep their meaning; each hint is now explicit (`destructiveHint: false` on reads, plus `idempotentHint` and `openWorldHint` on every tool). Safe writes keep `destructiveHint: false`. An unknown tier now resolves to destructive.

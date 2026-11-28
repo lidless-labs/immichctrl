@@ -117,12 +117,12 @@ export function registerAssetTools(server: McpServer, config: Config): void {
 
   server.tool(
     "immich_upload_asset_from_path",
-    "Upload a local file to Immich.",
+    "Upload a local file to Immich. deviceId is retained for compatibility but ignored by Immich 3.x.",
     {
       filePath: z.string().min(1),
-      deviceId: z.string().default("immich-mcp"),
+      deviceId: z.string().default("immich-mcp").describe("Retained for compatibility; ignored by Immich 3.x."),
     },
-    async ({ filePath, deviceId }) => {
+    async ({ filePath }) => {
       try {
         requireWrites(config);
         if (config.localFileAccess === false) throw new Error("Local filesystem access is disabled over HTTP");
@@ -162,7 +162,6 @@ export function registerAssetTools(server: McpServer, config: Config): void {
           }
         })();
         const checksum = createHash("sha1").update(buf).digest("base64");
-        const deviceAssetId = `${path.basename(filePath)}-${stat.mtimeMs}`;
         const FileCtor =
           (globalThis as unknown as { File?: typeof File }).File ??
           ((await import("node:buffer")) as unknown as { File: typeof File }).File;
@@ -171,11 +170,9 @@ export function registerAssetTools(server: McpServer, config: Config): void {
           xImmichChecksum: checksum,
           assetMediaCreateDto: {
             assetData: file,
-            deviceAssetId,
-            deviceId,
             fileCreatedAt: new Date(stat.mtime).toISOString(),
             fileModifiedAt: new Date(stat.mtime).toISOString(),
-          } as never,
+          },
         });
         return asMcpResponse(res);
       } catch (e) {

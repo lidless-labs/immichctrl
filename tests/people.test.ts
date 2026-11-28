@@ -70,14 +70,13 @@ describe("people tools - gates", () => {
   });
   it("immich_merge_people with confirm proceeds", async () => {
     resetFakeSdk();
-    mockSdkResponse("mergePersonLegacy", []);
+    mockSdkResponse("mergePeople", []);
     const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
     registerPeopleTools(server, cfgWrite);
     const out = await callTool(server, "immich_merge_people", { id: UUID_A, ids: [UUID_B], confirm: true }) as { isError?: boolean };
     expect(out.isError).toBeFalsy();
-    expect(sdkCalls[0]?.fn).toBe("mergePersonLegacy");
-    expect(JSON.stringify(sdkCalls[0]?.args)).toContain(UUID_A);
-    expect(JSON.stringify(sdkCalls[0]?.args)).toContain(UUID_B);
+    expect(sdkCalls[0]?.fn).toBe("mergePeople");
+    expect(sdkCalls[0]?.args).toEqual([{ mergePersonDto: { ids: [UUID_A, UUID_B] } }]);
   });
 });
 
