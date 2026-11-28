@@ -5,7 +5,7 @@
 // This file is included by tsconfig.json (`tests/**/*.ts`) so the TypeScript
 // program exposes it as a SourceFile, but it is NOT under src/tools, so the
 // production scan in deriveTiers() skips it (keeping the production total at
-// 75). The scanner is purely syntactic; nothing here executes.
+// 79). The scanner is purely syntactic; nothing here executes.
 //
 // Patterns covered:
 //   - fixture_write_tool delegates to a local arrow-function helper that calls

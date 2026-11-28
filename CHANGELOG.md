@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file. Format foll
 - Tool annotations are now built with the kit's `annotationsForTier`. Reads and destructive tools keep their meaning; each hint is now explicit (`destructiveHint: false` on reads, plus `idempotentHint` and `openWorldHint` on every tool). Safe writes keep `destructiveHint: false`. An unknown tier now resolves to destructive.
 
 ### Added
+- Read-only `immich_list_libraries` and `immich_get_library_statistics` tools using the Immich library APIs (`library.read`). Library listings preserve the SDK response, including import paths. Registered both tools in the read tier and new libraries search domain; the MCP surface now has 76 tools across 17 tool groups.
 - Added the read-only `immich_get_server_version` tool with version, build details, and latest-release status; each SDK result is reported independently when another call fails.
 - Added read-only `immich_list_api_keys` and `immich_list_sessions` tools with explicit metadata allowlists and permission-specific 403 errors.
 - Authenticated Streamable HTTP mode on `/mcp` with per-session MCP servers, bounded sessions and request bodies, idle expiry, and graceful shutdown. Start with `node dist/index.js --http` or `immichctrl mcp --http`. The default port is `3112`.
