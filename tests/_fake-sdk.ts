@@ -48,6 +48,7 @@ export function installFakeSdk(): void {
       "getAllTags", "getTagById", "createTag", "updateTag", "deleteTag", "tagAssets", "untagAssets",
       "getAllSharedLinks", "getSharedLinkById", "createSharedLink", "updateSharedLink", "removeSharedLink",
       "getActivities", "createActivity", "deleteActivity", "getActivityStatistics",
+      "getApiKeys", "getSessions",
       "searchMemories", "getMemory",
       "getAssetDuplicates",
       "searchStacks", "getStack", "createStack", "updateStack", "deleteStack",

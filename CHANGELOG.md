@@ -5,11 +5,13 @@ All notable changes to this project will be documented in this file. Format foll
 ## [Unreleased]
 
 ### Changed
+- Raised the MCP SDK floor to `^1.32.2` and refreshed existing dependencies to patched releases (including `effect` 3.21.4 to 3.22.5) and raised the Zod floor to `^3.25.76` to match the SDK peer range. The remaining audit findings need Zod or Vitest major upgrades.
 - Bumped `@lidless-labs/effect-operator-kit` to `1505318b2625fc273c51018389e2c61677e073d7`. Tool results, including error results, are now capped at 90,000 UTF-8 bytes. An oversize result is cut with a `[truncated: output was N bytes, limit is M bytes ...]` marker and carries `structuredContent: { truncated: true, ... }`. Results under the cap keep the existing content-only, 2-space JSON shape.
 - Tool annotations are now built with the kit's `annotationsForTier`. Reads and destructive tools keep their meaning; each hint is now explicit (`destructiveHint: false` on reads, plus `idempotentHint` and `openWorldHint` on every tool). Safe writes keep `destructiveHint: false`. An unknown tier now resolves to destructive.
 
 ### Added
 - Added the read-only `immich_get_server_version` tool with version, build details, and latest-release status; each SDK result is reported independently when another call fails.
+- Added read-only `immich_list_api_keys` and `immich_list_sessions` tools with explicit metadata allowlists and permission-specific 403 errors.
 - Authenticated Streamable HTTP mode on `/mcp` with per-session MCP servers, bounded sessions and request bodies, idle expiry, and graceful shutdown. Start with `node dist/index.js --http` or `immichctrl mcp --http`. The default port is `3112`.
 - Claude Code and Codex HTTP configuration examples and a hardened example systemd user service.
 - `IMMICH_CA_CERT` option: path to a PEM CA bundle trusted for Immich requests (added to Node's default trust store: bundled Mozilla roots plus `NODE_EXTRA_CA_CERTS` on Node 22.15+/23.9+, bundled roots only on older Node), so self-signed setups can keep verification on.

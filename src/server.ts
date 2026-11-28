@@ -16,6 +16,7 @@ import { registerMemoryFlowTools } from "./tools/memory-flows.js";
 import { registerAlbumFlowTools } from "./tools/album-flows.js";
 import { registerTrashTools } from "./tools/trash.js";
 import { registerJobTools } from "./tools/jobs.js";
+import { registerAccessTools } from "./tools/access.js";
 import { finalizeToolRegistry } from "./registry.js";
 
 // One fresh server and tool registry per MCP session. SDK initialization is process-owned.
@@ -43,6 +44,7 @@ export function createMcpServer(config: Config = getConfig()): McpServer {
   registerAlbumFlowTools(server, config);
   registerTrashTools(server, config);
   registerJobTools(server, config);
+  registerAccessTools(server, config);
 
   // Stamp each registered tool's access-tier annotations from the registry,
   // AFTER all registrations and BEFORE the transport is created/connected.
