@@ -233,7 +233,7 @@ Both tools are read-only and require the API key permission `library.read`. The 
 - `immich_get_asset_statistics` - per-user image and video counts
 - `immich_download_asset_original` - Immich URL path for the original file
 - `immich_download_asset_thumbnail` - Immich URL path for the thumbnail
-- `immich_upload_asset_from_path` - upload a local file *(annotated destructive because it reads host files; confined to `IMMICH_UPLOAD_BASE_DIR`; refused when unset)*
+- `immich_upload_asset_from_path` - upload a local file *(requires `confirm: true`; annotated destructive because it reads host files; confined to `IMMICH_UPLOAD_BASE_DIR`; refused when unset)*
 - `immich_update_asset` - description, favorite, archive, rating, date, geotag
 - `immich_bulk_update_assets` - bulk favorite / archive / visibility *(requires `confirm: true`)*
 - `immich_delete_asset` - soft delete (trash) by default; `permanent: true` bypasses trash *(permanent requires `confirm: true`)*
@@ -278,8 +278,8 @@ Both tools are read-only and require the API key permission `library.read`. The 
 ### Shared links (5)
 - `immich_list_shared_links`
 - `immich_get_shared_link`
-- `immich_create_shared_link` *(annotated destructive; exposes assets to anyone with the link)*
-- `immich_update_shared_link` *(annotated destructive; can change who can access shared assets)*
+- `immich_create_shared_link` *(requires `confirm: true`; exposes assets to anyone with the link)*
+- `immich_update_shared_link` *(requires `confirm: true`; can change who can access shared assets)*
 - `immich_delete_shared_link` *(requires `confirm: true`)*
 
 ### Activities (4)

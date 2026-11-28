@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file. Format foll
 
 ## [Unreleased]
 
-- Mark shared-link creation and updates, plus host path uploads, as destructive MCP tools so Executor prompts before exposing assets or reading local files. Mark update and delete tools as idempotent.
+- Require per-call `confirm: true` for shared-link creation and updates and host path uploads, matching their destructive MCP annotations. Mark update and delete tools as idempotent.
 
 ### Changed
 - Upgraded `@immich/sdk` from 2.7.5 to 3.4.2. People merges use the target-specific legacy endpoint supported by Immich 3.0-3.4.2, with target and duplicate IDs rejected and target access checked first. Album membership is resolved through paginated album-scoped asset searches so album-aware dedupe keeps protecting curated assets. The upload `deviceId` input remains for compatibility but is ignored by Immich 3.x.

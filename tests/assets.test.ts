@@ -159,10 +159,10 @@ describe("path upload confinement", () => {
     await fs.rm(dir, { recursive: true, force: true });
   });
 
-  async function upload(filePath: string, overrides: Partial<Config> = {}) {
+  async function upload(filePath: string, overrides: Partial<Config> = {}, confirm = true) {
     const server = new McpServer({ name: "test", version: "0" });
     registerAssetTools(server, { ...cfgWrite, uploadBaseDir: root, ...overrides } as Config);
-    return await callTool(server, "immich_upload_asset_from_path", { filePath, deviceId: "test" }) as {
+    return await callTool(server, "immich_upload_asset_from_path", { filePath, deviceId: "test", ...(confirm ? { confirm: true } : {}) }) as {
       isError?: boolean; content: { text: string }[];
     };
   }
@@ -176,6 +176,15 @@ describe("path upload confinement", () => {
     expect(out.isError).toBe(true);
     expect(out.content[0]!.text).toMatch(/IMMICH_UPLOAD_BASE_DIR/);
     for (const spy of [realpath, open, readFile, stat]) expect(spy).not.toHaveBeenCalled();
+    expect(sdkCalls).toHaveLength(0);
+  });
+
+  it("refuses a path upload without confirm before filesystem access", async () => {
+    const realpath = vi.spyOn(fs, "realpath");
+    const out = await upload(inside, {}, false);
+    expect(out.isError).toBe(true);
+    expect(out.content[0]!.text).toMatch(/is destructive/);
+    expect(realpath).not.toHaveBeenCalled();
     expect(sdkCalls).toHaveLength(0);
   });
 

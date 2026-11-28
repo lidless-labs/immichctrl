@@ -45,16 +45,34 @@ describe("shared link tools - gates", () => {
     mockSdkResponse("createSharedLink", { id: UUID_A });
     const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
     registerSharedLinkTools(server, cfgWrite);
-    await callTool(server, "immich_create_shared_link", { type: "ALBUM", albumId: UUID_A });
+    const out = await callTool(server, "immich_create_shared_link", { type: "ALBUM", albumId: UUID_A, confirm: true }) as { isError?: boolean };
+    expect(out.isError).toBeFalsy();
     expect(sdkCalls[0]?.fn).toBe("createSharedLink");
+  });
+  it("immich_create_shared_link refuses without confirm", async () => {
+    resetFakeSdk();
+    const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
+    registerSharedLinkTools(server, cfgWrite);
+    const out = await callTool(server, "immich_create_shared_link", { type: "ALBUM", albumId: UUID_A }) as { isError?: boolean };
+    expect(out.isError).toBe(true);
+    expect(sdkCalls).toHaveLength(0);
   });
   it("immich_update_shared_link calls updateSharedLink", async () => {
     resetFakeSdk();
     mockSdkResponse("updateSharedLink", { id: UUID_A });
     const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
     registerSharedLinkTools(server, cfgWrite);
-    await callTool(server, "immich_update_shared_link", { id: UUID_A, allowDownload: false });
+    const out = await callTool(server, "immich_update_shared_link", { id: UUID_A, allowDownload: false, confirm: true }) as { isError?: boolean };
+    expect(out.isError).toBeFalsy();
     expect(sdkCalls[0]?.fn).toBe("updateSharedLink");
+  });
+  it("immich_update_shared_link refuses without confirm", async () => {
+    resetFakeSdk();
+    const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
+    registerSharedLinkTools(server, cfgWrite);
+    const out = await callTool(server, "immich_update_shared_link", { id: UUID_A, allowDownload: false }) as { isError?: boolean };
+    expect(out.isError).toBe(true);
+    expect(sdkCalls).toHaveLength(0);
   });
   it("immich_delete_shared_link refuses without confirm", async () => {
     resetFakeSdk();

@@ -117,14 +117,16 @@ export function registerAssetTools(server: McpServer, config: Config): void {
 
   server.tool(
     "immich_upload_asset_from_path",
-    "Upload a local file to Immich. deviceId is retained for compatibility but ignored by Immich 3.x.",
+    "Upload a local file to Immich. Requires confirm: true. deviceId is retained for compatibility but ignored by Immich 3.x.",
     {
       filePath: z.string().min(1),
       deviceId: z.string().default("immich-mcp").describe("Retained for compatibility; ignored by Immich 3.x."),
+      confirm: z.boolean().optional(),
     },
-    async ({ filePath }) => {
+    async ({ filePath, confirm }) => {
       try {
         requireWrites(config);
+        requireConfirm("immich_upload_asset_from_path", confirm);
         if (config.localFileAccess === false) throw new Error("Local filesystem access is disabled over HTTP");
         const root = config.uploadBaseDir;
         if (!root) throw new Error("IMMICH_UPLOAD_BASE_DIR is required for path-based uploads");

@@ -203,17 +203,9 @@ function registerAllTools(server: McpServer, config: Config): void {
 
 const derived = deriveTiers();
 
-// Tools whose executor gate is weaker than their required approval tier.
-// These intentionally need an Executor approval prompt despite using requireWrites only:
-// removals alter library organization, share links expose assets, and path uploads read host files.
-// If their executor gate changes to requireConfirm, they no longer need this exception.
-const TIERED_ABOVE_GATE = new Set([
-  "immich_remove_assets_from_album",
-  "immich_remove_tag_from_assets",
-  "immich_create_shared_link",
-  "immich_update_shared_link",
-  "immich_upload_asset_from_path",
-]);
+// These tools require a higher advertised approval tier than their requireWrites-only executor
+// gate because they remove assets from albums or tags without deleting the assets themselves.
+const TIERED_ABOVE_GATE = new Set(["immich_remove_assets_from_album", "immich_remove_tag_from_assets"]);
 
 describe("tier-registry (Immich Runbook Step 2)", () => {
   it("derives a tier for every one of the 79 server.tool handlers", () => {
