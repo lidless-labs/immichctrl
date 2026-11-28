@@ -96,12 +96,35 @@ describe("access tools", () => {
   });
 
   it.each([
+    ["immich_list_api_keys", "getApiKeys"],
+    ["immich_list_sessions", "getSessions"],
+  ])("returns a clear error for a non-list %s response", async (tool, sdkMethod) => {
+    mockSdkResponse(sdkMethod, { unexpected: true });
+    const result = await callTool(makeServer(), tool) as { isError?: boolean };
+    expect(result.isError).toBe(true);
+    expect(responseText(result)).toBe(`unexpected response from ${sdkMethod}`);
+  });
+
+  it.each([
     ["immich_list_api_keys", "getApiKeys", "apiKey.read"],
     ["immich_list_sessions", "getSessions", "session.read"],
   ])("names the required permission when %s receives a 403", async (tool, sdkMethod, permission) => {
-    mockSdkError(sdkMethod, Object.assign(new Error("forbidden"), { status: 403 }));
+    mockSdkError(sdkMethod, Object.assign(new Error("forbidden"), {
+      status: 403,
+      data: { message: "permission denied by Immich" },
+    }));
     const result = await callTool(makeServer(), tool) as { isError?: boolean };
     expect(result.isError).toBe(true);
-    expect(responseText(result)).toContain(permission);
+    expect(responseText(result)).toContain(`API key lacks required permission: ${permission} (permission denied by Immich)`);
+  });
+
+  it("passes non-403 API errors through the standard surfaceError path", async () => {
+    mockSdkError("getApiKeys", Object.assign(new Error("server failure"), {
+      status: 500,
+      data: { message: "upstream is unavailable" },
+    }));
+    const result = await callTool(makeServer(), "immich_list_api_keys") as { isError?: boolean };
+    expect(result.isError).toBe(true);
+    expect(responseText(result)).toBe("Immich server error 500: upstream is unavailable");
   });
 });
