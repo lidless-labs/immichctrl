@@ -165,6 +165,33 @@ describe("golden CLI exit and stderr contracts", () => {
 });
 
 describe("golden Immich SDK-owned auth and initialization contract", () => {
+  it("CLI album reads restore assets unless withoutAssets is requested", async () => {
+    sdkMock.calls.length = 0;
+    sdkMock.getAlbumInfo.mockImplementation(() => Promise.resolve({
+      id: "album-id",
+      albumName: "Trip",
+      assetCount: 1,
+      albumUsers: [{ role: "owner", user: { id: "owner-id", name: "Owner" } }],
+    }));
+    sdkMock.searchAssets.mockImplementation(() => Promise.resolve({
+      assets: { items: [{ id: "asset-id" }], total: 1 },
+    }));
+    const client = new ImmichClient({
+      baseUrl: "https://photos.example.com/api",
+      apiKey: "secret-api-key",
+      allowWrites: false,
+      verifySsl: true,
+    });
+
+    const withAssets = await client.getAlbum("album-id") as Record<string, unknown>;
+    const withoutAssets = await client.getAlbum("album-id", true) as Record<string, unknown>;
+
+    expect(withAssets.ownerId).toBe("owner-id");
+    expect(withAssets.assets).toEqual([{ id: "asset-id" }]);
+    expect(withoutAssets).not.toHaveProperty("assets");
+    expect(sdkMock.searchAssets).toHaveBeenCalledTimes(1);
+  });
+
   it("initializes the Immich SDK with baseUrl and apiKey without raw fetch headers", async () => {
     sdkMock.calls.length = 0;
     const fetchSpy = vi.fn();

@@ -24,10 +24,39 @@ describe("album tools - reads", () => {
     await callTool(server, "immich_list_albums");
     expect(sdkCalls[0]?.fn).toBe("getAllAlbums");
   });
-  it("immich_get_album calls getAlbumInfo", async () => {
-    mockSdkResponse("getAlbumInfo", { id: "x" });
-    await callTool(server, "immich_get_album", { id: "00000000-0000-0000-0000-000000000001" });
-    expect(sdkCalls[0]?.fn).toBe("getAlbumInfo");
+  it("immich_get_album restores assets and owner fields from the 3.x album shape", async () => {
+    mockSdkResponse("getAlbumInfo", {
+      id: "x", albumName: "Trip", assetCount: 1,
+      albumUsers: [{ role: "owner", user: { id: "owner-id", name: "Owner" } }],
+    });
+    mockSdkResponse("searchAssets", {
+      assets: { items: [{ id: "asset-1" }], count: 1, total: 1, nextPage: null },
+    });
+    const out = await callTool(server, "immich_get_album", { id: "00000000-0000-0000-0000-000000000001" }) as {
+      content: Array<{ text: string }>;
+    };
+    const payload = JSON.parse(out.content[0]!.text) as Record<string, unknown>;
+    expect(sdkCalls.map((call) => call.fn)).toEqual(["getAlbumInfo", "searchAssets"]);
+    expect(sdkCalls[1]?.args[0]).toEqual({
+      metadataSearchDto: { albumIds: ["00000000-0000-0000-0000-000000000001"], size: 1000 },
+    });
+    expect(payload.ownerId).toBe("owner-id");
+    expect(payload.owner).toEqual({ id: "owner-id", name: "Owner" });
+    expect(payload.assets).toEqual([{ id: "asset-1" }]);
+  });
+  it("immich_get_album withoutAssets omits returned assets", async () => {
+    mockSdkResponse("getAlbumInfo", {
+      id: "x", albumName: "Trip", assetCount: 1,
+      albumUsers: [{ role: "owner", user: { id: "owner-id", name: "Owner" } }],
+    });
+    const out = await callTool(server, "immich_get_album", {
+      id: "00000000-0000-0000-0000-000000000001",
+      withoutAssets: true,
+    }) as { content: Array<{ text: string }> };
+    const payload = JSON.parse(out.content[0]!.text) as Record<string, unknown>;
+    expect(sdkCalls.map((call) => call.fn)).toEqual(["getAlbumInfo"]);
+    expect(payload).not.toHaveProperty("assets");
+    expect(payload.ownerId).toBe("owner-id");
   });
   it("immich_get_album_statistics calls getAlbumStatistics", async () => {
     mockSdkResponse("getAlbumStatistics", { owned: 1, shared: 0, notShared: 1 });

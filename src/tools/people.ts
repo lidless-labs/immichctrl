@@ -68,7 +68,11 @@ export function registerPeopleTools(server: McpServer, config: Config): void {
     try {
       requireWrites(config);
       requireConfirm("immich_merge_people", confirm);
-      return asMcpResponse(await sdk.mergePerson({ id, mergePersonDto: { ids } as never }));
+      if (ids.includes(id)) throw new Error("immich_merge_people ids must not include the target id.");
+      if (new Set(ids).size !== ids.length) throw new Error("immich_merge_people ids must not contain duplicates.");
+      await sdk.getPerson({ id });
+      // SDK 3.4.2 deprecates /people/{id}/merge, but Immich 3.0-3.4.2 needs it; mergePeople with [id, ...ids] is the future path.
+      return asMcpResponse(await sdk.mergePersonLegacy({ id, mergePersonDto: { ids } }));
     } catch (e) { return asMcpError(surfaceError(e)); }
   });
 

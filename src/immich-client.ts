@@ -9,7 +9,6 @@ import {
   getServerVersion,
   // Albums (read-only)
   getAllAlbums,
-  getAlbumInfo,
   getAlbumStatistics,
   // Assets (read-only)
   searchAssets,
@@ -29,6 +28,7 @@ import {
   searchSmart,
 } from "@immich/sdk";
 import { init } from "@immich/sdk";
+import { getAlbumWithAssets } from "./album-assets.js";
 import type { Config } from "./config.js";
 import { applyTlsPolicy } from "./tls.js";
 
@@ -73,7 +73,7 @@ export class ImmichClient {
     return getAllAlbums(args);
   }
   getAlbum(id: string, withoutAssets?: boolean): Promise<unknown> {
-    return getAlbumInfo({ id, withoutAssets });
+    return getAlbumWithAssets(id, withoutAssets);
   }
   albumStatistics(): Promise<unknown> {
     return getAlbumStatistics();

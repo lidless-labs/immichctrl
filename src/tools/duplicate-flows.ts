@@ -6,6 +6,8 @@ import * as sdk from "@immich/sdk";
 import type { Config } from "../config.js";
 import { Uuid } from "../types.js";
 import { withRetry } from "../retry.js";
+import { buildAssetAlbumIndex } from "../album-assets.js";
+export { buildAssetAlbumIndex } from "../album-assets.js";
 import {
   asMcpResponse,
   asMcpError,
@@ -239,28 +241,6 @@ export type EnrichedBucket = {
   flagged?: { reason: string };
   divergence?: BucketDivergence;
 };
-
-// Album lookup: returns Map<assetId, Array<{ id, name }>>.
-// Errors propagate to the caller (fail-fast). With albumAware=true (the default),
-// any failure here surfaces as an MCP error to the user instead of silently
-// downgrading to a strategy-only keeper decision, which could delete curated assets.
-export async function buildAssetAlbumIndex(): Promise<Map<string, { id: string; name: string }[]>> {
-  const map = new Map<string, { id: string; name: string }[]>();
-  const albums = (await sdk.getAllAlbums({})) as unknown as Array<{ id: string; albumName: string }>;
-  for (const album of albums) {
-    const detail = (await sdk.getAlbumInfo({ id: album.id })) as unknown as {
-      albumName?: string;
-      assets?: Array<{ id: string }>;
-    };
-    const name = detail.albumName ?? album.albumName;
-    for (const a of detail.assets ?? []) {
-      const arr = map.get(a.id) ?? [];
-      arr.push({ id: album.id, name });
-      map.set(a.id, arr);
-    }
-  }
-  return map;
-}
 
 function buildWebUrl(webBaseUrl: string | undefined, assetId: string): string | undefined {
   if (!webBaseUrl) return undefined;

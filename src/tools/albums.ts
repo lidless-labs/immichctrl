@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as sdk from "@immich/sdk";
+import { getAlbumWithAssets } from "../album-assets.js";
 import type { Config } from "../config.js";
 import { Uuid, BulkIds } from "../types.js";
 import { asMcpResponse, asMcpError, surfaceError, requireWrites, requireConfirm } from "./_util.js";
@@ -18,7 +19,10 @@ export function registerAlbumTools(server: McpServer, config: Config): void {
     id: Uuid,
     withoutAssets: z.boolean().optional(),
   }, async (args) => {
-    try { return asMcpResponse(await sdk.getAlbumInfo(args)); }
+    try {
+      const { id, withoutAssets } = args;
+      return asMcpResponse(await getAlbumWithAssets(id, withoutAssets));
+    }
     catch (e) { return asMcpError(surfaceError(e)); }
   });
 
