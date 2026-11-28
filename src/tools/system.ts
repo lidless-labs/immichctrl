@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as sdk from "@immich/sdk";
 import type { Config } from "../config.js";
+import { redact } from "../security.js";
 import { asMcpResponse, asMcpError, surfaceError } from "./_util.js";
 
 export function registerSystemTools(server: McpServer, _config: Config): void {
@@ -35,14 +36,15 @@ export function registerSystemTools(server: McpServer, _config: Config): void {
         const { major, minor, patch } = versionResult.value;
         result.version = `${major}.${minor}.${patch}`;
       } else {
-        errors.version = surfaceError(versionResult.reason);
+        errors.version = redact(surfaceError(versionResult.reason));
       }
       if (aboutResult.status === "fulfilled") result.about = aboutResult.value;
-      else errors.about = surfaceError(aboutResult.reason);
+      else errors.about = redact(surfaceError(aboutResult.reason));
       if (versionCheckResult.status === "fulfilled") result.versionCheck = versionCheckResult.value;
-      else errors.versionCheck = surfaceError(versionCheckResult.reason);
+      else errors.versionCheck = redact(surfaceError(versionCheckResult.reason));
 
       if (Object.keys(errors).length > 0) result.errors = errors;
+      if (Object.keys(errors).length === 3) return asMcpError(JSON.stringify({ errors }));
       return asMcpResponse(result);
     },
   );

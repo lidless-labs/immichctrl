@@ -1,10 +1,12 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { installFakeSdk, resetFakeSdk, sdkCalls, mockSdkResponse, mockSdkError } from "./_fake-sdk.js";
 
 installFakeSdk();
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { getConfig } from "../src/config.js";
 import { registerSystemTools } from "../src/tools/system.js";
+import { _resetForTests } from "../src/security.js";
 
 const cfg = { baseUrl: "https://x/api", apiKey: "k", allowWrites: false, verifySsl: true };
 
@@ -62,7 +64,12 @@ describe("system tools", () => {
     mockSdkError("getAboutInfo", new Error("about unavailable"));
     mockSdkError("getVersionCheck", new Error("check unavailable"));
 
-    const out = JSON.parse((await callTool(server, "immich_get_server_version") as { content: [{ text: string }] }).content[0].text);
+    const result = await callTool(server, "immich_get_server_version") as {
+      isError?: boolean;
+      content: [{ text: string }];
+    };
+    expect(result.isError).toBe(true);
+    const out = JSON.parse(result.content[0].text);
     expect(out).toEqual({
       errors: {
         version: "version unavailable",
@@ -70,6 +77,32 @@ describe("system tools", () => {
         versionCheck: "check unavailable",
       },
     });
+  });
+
+  it("redacts credentials and returns an error when every version call fails", async () => {
+    const password = "server-version-password";
+    vi.stubEnv("IMMICH_BASE_URL", `https://operator:${password}@photos.example.com/api`);
+    vi.stubEnv("IMMICH_API_KEY", "server-version-api-key");
+    try {
+      const config = getConfig();
+      server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
+      registerSystemTools(server, config);
+      for (const fn of ["getServerVersion", "getAboutInfo", "getVersionCheck"]) {
+        mockSdkError(fn, new Error(`request to ${config.baseUrl} failed`));
+      }
+
+      const result = await callTool(server, "immich_get_server_version") as {
+        isError?: boolean;
+        content: Array<{ type: string; text: string }>;
+      };
+      const serialized = JSON.stringify(result);
+      expect(result.isError).toBe(true);
+      expect(serialized).not.toContain(password);
+      expect(serialized).toContain("[REDACTED]");
+    } finally {
+      vi.unstubAllEnvs();
+      _resetForTests();
+    }
   });
 
   it("immich_get_server_info calls getServerConfig", async () => {
