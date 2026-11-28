@@ -33,8 +33,18 @@ export function registerSystemTools(server: McpServer, _config: Config): void {
       const errors: Record<string, string> = {};
 
       if (versionResult.status === "fulfilled") {
-        const { major, minor, patch } = versionResult.value;
-        result.version = `${major}.${minor}.${patch}`;
+        const version = versionResult.value;
+        if (
+          version !== null &&
+          typeof version === "object" &&
+          typeof version.major === "number" &&
+          typeof version.minor === "number" &&
+          typeof version.patch === "number"
+        ) {
+          result.version = `${version.major}.${version.minor}.${version.patch}`;
+        } else {
+          errors.version = "Unexpected server version response";
+        }
       } else {
         errors.version = redact(surfaceError(versionResult.reason));
       }

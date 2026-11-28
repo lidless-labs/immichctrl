@@ -59,6 +59,19 @@ describe("system tools", () => {
     });
   });
 
+  it.each([null, {}])("immich_get_server_version rejects malformed version response %j", async (version) => {
+    mockSdkResponse("getServerVersion", version);
+    mockSdkResponse("getAboutInfo", {});
+    mockSdkResponse("getVersionCheck", {});
+
+    const out = JSON.parse((await callTool(server, "immich_get_server_version") as { content: [{ text: string }] }).content[0].text);
+    expect(out).toEqual({
+      about: {},
+      versionCheck: {},
+      errors: { version: "Unexpected server version response" },
+    });
+  });
+
   it("immich_get_server_version reports all failed calls", async () => {
     mockSdkError("getServerVersion", new Error("version unavailable"));
     mockSdkError("getAboutInfo", new Error("about unavailable"));
@@ -98,6 +111,34 @@ describe("system tools", () => {
       const serialized = JSON.stringify(result);
       expect(result.isError).toBe(true);
       expect(serialized).not.toContain(password);
+      expect(serialized).toContain("[REDACTED]");
+    } finally {
+      vi.unstubAllEnvs();
+      _resetForTests();
+    }
+  });
+
+  it("redacts a partial version failure containing the base URL and API key", async () => {
+    const password = "partial-version-password";
+    const credentialValue = ["partial", "version", "api", "key"].join("-");
+    vi.stubEnv("IMMICH_BASE_URL", `https://operator:${password}@photos.example.com/api`);
+    vi.stubEnv("IMMICH_API_KEY", credentialValue);
+    try {
+      const config = getConfig();
+      server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
+      registerSystemTools(server, config);
+      mockSdkResponse("getServerVersion", { major: 2, minor: 7, patch: 5 });
+      mockSdkError("getAboutInfo", new Error(`request to ${config.baseUrl} failed with ${config.apiKey}`));
+      mockSdkResponse("getVersionCheck", { releaseVersion: "v2.8.0" });
+
+      const result = await callTool(server, "immich_get_server_version") as {
+        isError?: boolean;
+        content: Array<{ type: string; text: string }>;
+      };
+      const serialized = JSON.stringify(result);
+      expect(result.isError).toBeFalsy();
+      expect(serialized).not.toContain(password);
+      expect(serialized).not.toContain(credentialValue);
       expect(serialized).toContain("[REDACTED]");
     } finally {
       vi.unstubAllEnvs();
