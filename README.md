@@ -28,11 +28,11 @@
 
 **Why use it.** Immich already holds your whole life in photos, but the web UI is built for clicking, not for repeatable operator workflows. `immichctrl` gives you scriptable commands like `immichctrl server stats`, `immichctrl search smart "sunset over the ocean"`, and `immichctrl duplicates`; the MCP adapter lets an AI client ask for the same kind of work through audited tool calls instead of hand-clicking.
 
-**How it differs.** It is ctl-first and MCP-compatible: the package installs `immichctrl` for operator use, while `immichctrl mcp` and `immich-mcp` keep the full MCP adapter available. The MCP surface remains broad: 74 tools across 16 domains, including memories, duplicate detection with checksum-safe resolution, trash auditing, and motion-photo stacks that other Immich MCP servers do not cover. Writes are off by default and destructive calls demand explicit confirmation, so an agent cannot quietly delete your photos.
+**How it differs.** It is ctl-first and MCP-compatible: the package installs `immichctrl` for operator use, while `immichctrl mcp` and `immich-mcp` keep the full MCP adapter available. The MCP surface remains broad: 76 tools across 17 domains, including memories, duplicate detection with checksum-safe resolution, access auditing, trash auditing, and motion-photo stacks that other Immich MCP servers do not cover. Writes are off by default and destructive calls demand explicit confirmation, so an agent cannot quietly delete your photos.
 
 ## What it does
 
-`immichctrl` connects a self-hosted Immich photo library to operator workflows and MCP-compatible AI clients. The CLI covers read-only server, library, search, people, album, tag, duplicate, jobs, and memories workflows. The MCP adapter turns Immich's REST API into 74 typed, schema-validated tool calls grouped into 16 domains, so an MCP-compatible AI client can drive your photo and video library directly:
+`immichctrl` connects a self-hosted Immich photo library to operator workflows and MCP-compatible AI clients. The CLI covers read-only server, library, search, people, album, tag, duplicate, jobs, and memories workflows. The MCP adapter turns Immich's REST API into 76 typed, schema-validated tool calls grouped into 17 domains, so an MCP-compatible AI client can drive your photo and video library directly:
 
 - **Search** your photo library by natural language (CLIP / smart search), by metadata (date, location, camera, people, tags), or by a server-side discovery feed.
 - **Curate** albums, tags, shared links, and stacks (motion photos, bracketed shots, RAW + JPEG pairs).
@@ -208,7 +208,7 @@ Prefer a global install or a source checkout? See [Install](#install).
 
 ## Tools
 
-74 tools across 16 domains. Tools marked *(requires `confirm: true`)* are destructive and refuse to run without an explicit confirm flag on the call; all write and delete tools additionally require `IMMICH_ALLOW_WRITES=true`.
+76 tools across 17 domains. Tools marked *(requires `confirm: true`)* are destructive and refuse to run without an explicit confirm flag on the call; all write and delete tools additionally require `IMMICH_ALLOW_WRITES=true`.
 
 ### System (5)
 - `immich_ping` - verify connectivity, return server pong
@@ -316,6 +316,10 @@ Prefer a global install or a source checkout? See [Install](#install).
 - `immich_list_jobs` - queue status for background jobs (thumbnails, ML, metadata, sidecar)
 - `immich_run_job` - send a command to a background job *(destructive commands require `confirm: true`)*
 
+### Access (2)
+- `immich_list_api_keys` - API key metadata only; never returns key secrets *(requires `apiKey.read`)*
+- `immich_list_sessions` - session metadata only; never returns tokens *(requires `session.read`)*
+
 ## Configuration
 
 Set these environment variables in your shell or MCP client config:
@@ -402,7 +406,7 @@ Calls `immich_search_then_album` to search and create the album in one writes-ga
 
 - **The Immich web UI** is built for clicking through a grid. It is great for browsing and awkward for repeatable "do X across thousands of photos" operator workflows.
 - **The Immich CLI** uploads and manages assets from scripts, but it is not an MCP adapter and an LLM cannot call it as typed tools. `immichctrl` focuses on operator reads, while `immichctrl mcp` and `immich-mcp` provide the MCP tool-call surface for an agent.
-- **Other Immich MCP servers** tend to cover the basics (browse, search, albums). This one is broader: 74 tools spanning memories, motion-photo stacks, checksum-safe duplicate resolution, trash auditing, and job control, with a two-tier write-protection model built in.
+- **Other Immich MCP servers** tend to cover the basics (browse, search, albums). This one is broader: 76 tools spanning memories, motion-photo stacks, checksum-safe duplicate resolution, access and trash auditing, and job control, with a two-tier write-protection model built in.
 - **Writing your own glue around the Immich REST API** works, but you would re-implement schema validation, pagination, write-gating, confirmation guards, and the dedupe safety logic that this server already ships and tests.
 
 ## What this package is not

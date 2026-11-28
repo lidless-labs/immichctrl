@@ -1,0 +1,103 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { installFakeSdk, mockSdkError, mockSdkResponse, resetFakeSdk, sdkCalls } from "./_fake-sdk.js";
+
+installFakeSdk();
+
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { registerAccessTools } from "../src/tools/access.js";
+
+const config = { baseUrl: "https://photos.example.com/api", apiKey: "test-key", allowWrites: false, verifySsl: true };
+const filteredValue = "do-not-return-this-value";
+
+async function callTool(server: McpServer, name: string) {
+  const tools = (server as unknown as {
+    _registeredTools: Record<string, { handler: (args: unknown, extra?: unknown) => Promise<unknown> }>;
+  })._registeredTools;
+  return tools[name]!.handler({}, {});
+}
+
+function responseText(result: unknown): string {
+  return (result as { content: Array<{ text: string }> }).content[0]!.text;
+}
+
+function makeServer(): McpServer {
+  const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
+  registerAccessTools(server, config);
+  return server;
+}
+
+describe("access tools", () => {
+  beforeEach(resetFakeSdk);
+
+  it("lists API key metadata and drops secrets and fields outside the allowlist", async () => {
+    mockSdkResponse("getApiKeys", [{
+      id: "key-id",
+      name: "automation",
+      permissions: ["asset.read"],
+      createdAt: "2025-01-01T00:00:00.000Z",
+      updatedAt: "2025-01-02T00:00:00.000Z",
+      ["secret"]: filteredValue,
+      key: "never-return-this-key",
+      ["token"]: filteredValue,
+    }]);
+
+    const result = await callTool(makeServer(), "immich_list_api_keys");
+    expect(sdkCalls[0]?.fn).toBe("getApiKeys");
+    expect(JSON.parse(responseText(result))).toEqual([{
+      id: "key-id",
+      name: "automation",
+      permissions: ["asset.read"],
+      createdAt: "2025-01-01T00:00:00.000Z",
+      updatedAt: "2025-01-02T00:00:00.000Z",
+    }]);
+    expect(responseText(result)).not.toContain(filteredValue);
+  });
+
+  it("lists session metadata and drops tokens and fields outside the allowlist", async () => {
+    mockSdkResponse("getSessions", [{
+      id: "session-id",
+      deviceType: "web",
+      deviceOS: "Linux",
+      appVersion: "1.2.3",
+      createdAt: "2025-01-01T00:00:00.000Z",
+      updatedAt: "2025-01-02T00:00:00.000Z",
+      expiresAt: "2025-02-01T00:00:00.000Z",
+      current: true,
+      ["token"]: filteredValue,
+      accessToken: filteredValue,
+      isPendingSyncReset: true,
+    }]);
+
+    const result = await callTool(makeServer(), "immich_list_sessions");
+    expect(sdkCalls[0]?.fn).toBe("getSessions");
+    expect(JSON.parse(responseText(result))).toEqual([{
+      id: "session-id",
+      deviceType: "web",
+      deviceOS: "Linux",
+      appVersion: "1.2.3",
+      createdAt: "2025-01-01T00:00:00.000Z",
+      updatedAt: "2025-01-02T00:00:00.000Z",
+      expiresAt: "2025-02-01T00:00:00.000Z",
+      current: true,
+    }]);
+    expect(responseText(result)).not.toContain(filteredValue);
+  });
+
+  it("returns an empty list when the API has no keys or sessions", async () => {
+    mockSdkResponse("getApiKeys", []);
+    mockSdkResponse("getSessions", []);
+
+    expect(JSON.parse(responseText(await callTool(makeServer(), "immich_list_api_keys")))).toEqual([]);
+    expect(JSON.parse(responseText(await callTool(makeServer(), "immich_list_sessions")))).toEqual([]);
+  });
+
+  it.each([
+    ["immich_list_api_keys", "getApiKeys", "apiKey.read"],
+    ["immich_list_sessions", "getSessions", "session.read"],
+  ])("names the required permission when %s receives a 403", async (tool, sdkMethod, permission) => {
+    mockSdkError(sdkMethod, Object.assign(new Error("forbidden"), { status: 403 }));
+    const result = await callTool(makeServer(), tool) as { isError?: boolean };
+    expect(result.isError).toBe(true);
+    expect(responseText(result)).toContain(permission);
+  });
+});
