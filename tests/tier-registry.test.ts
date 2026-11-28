@@ -203,8 +203,8 @@ function registerAllTools(server: McpServer, config: Config): void {
 
 const derived = deriveTiers();
 
-// Tools whose executor gate is requireWrites only, tiered destructive on purpose: they remove
-// data from albums and assets. If one later gains requireConfirm, drop it from this set.
+// These tools require a higher advertised approval tier than their requireWrites-only executor
+// gate because they remove assets from albums or tags without deleting the assets themselves.
 const TIERED_ABOVE_GATE = new Set(["immich_remove_assets_from_album", "immich_remove_tag_from_assets"]);
 
 describe("tier-registry (Immich Runbook Step 2)", () => {
@@ -212,7 +212,7 @@ describe("tier-registry (Immich Runbook Step 2)", () => {
     expect(derived.size).toBe(79);
   });
 
-  it("every derived tier matches TOOL_REGISTRY.tierFor", () => {
+  it("every derived tier matches TOOL_REGISTRY.tierFor, including sensitive writes that require stronger approval", () => {
     for (const [name, tier] of derived) {
       if (TIERED_ABOVE_GATE.has(name)) {
         expect(tier, name).toBe("safe-write");
@@ -220,6 +220,16 @@ describe("tier-registry (Immich Runbook Step 2)", () => {
         continue;
       }
       expect(TOOL_REGISTRY.tierFor(name), name).toBe(tier);
+    }
+  });
+
+  it("keeps share-link changes and path uploads at destructive tier", () => {
+    for (const name of [
+      "immich_create_shared_link",
+      "immich_update_shared_link",
+      "immich_upload_asset_from_path",
+    ]) {
+      expect(TOOL_REGISTRY.tierFor(name), name).toBe("destructive");
     }
   });
 

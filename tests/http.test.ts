@@ -206,7 +206,7 @@ describe("authenticated Streamable HTTP", () => {
   it("blocks host filesystem uploads and exports even with writes enabled", async () => {
     const url = await start({ IMMICH_ALLOW_WRITES: "true" });
     const { client } = await connect(url);
-    const upload = await client.callTool({ name: "immich_upload_asset_from_path", arguments: { filePath: "package.json" } });
+    const upload = await client.callTool({ name: "immich_upload_asset_from_path", arguments: { filePath: "package.json", confirm: true } });
     expect(upload.isError).toBe(true);
     expect(JSON.stringify(upload.content)).toContain("Local filesystem access is disabled over HTTP");
     mockSdkResponse("getAssetDuplicates", []);

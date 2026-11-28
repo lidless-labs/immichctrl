@@ -19,7 +19,7 @@ export function registerSharedLinkTools(server: McpServer, config: Config): void
     catch (e) { return asMcpError(surfaceError(e)); }
   });
 
-  server.tool("immich_create_shared_link", "Create a shareable link to an album or asset set.", {
+  server.tool("immich_create_shared_link", "Create a shareable link to an album or asset set. Requires confirm: true.", {
     type: z.enum(["ALBUM", "INDIVIDUAL"]),
     albumId: Uuid.optional(),
     assetIds: z.array(Uuid).optional(),
@@ -29,14 +29,16 @@ export function registerSharedLinkTools(server: McpServer, config: Config): void
     allowDownload: z.boolean().optional(),
     allowUpload: z.boolean().optional(),
     showMetadata: z.boolean().optional(),
-  }, async (args) => {
+    confirm: z.boolean().optional(),
+  }, async ({ confirm, ...args }) => {
     try {
       requireWrites(config);
+      requireConfirm("immich_create_shared_link", confirm);
       return asMcpResponse(await sdk.createSharedLink({ sharedLinkCreateDto: args as never }));
     } catch (e) { return asMcpError(surfaceError(e)); }
   });
 
-  server.tool("immich_update_shared_link", "Edit a shared link's settings.", {
+  server.tool("immich_update_shared_link", "Edit a shared link's settings. Requires confirm: true.", {
     id: Uuid,
     description: z.string().optional(),
     password: z.string().optional(),
@@ -44,9 +46,11 @@ export function registerSharedLinkTools(server: McpServer, config: Config): void
     allowDownload: z.boolean().optional(),
     allowUpload: z.boolean().optional(),
     showMetadata: z.boolean().optional(),
-  }, async ({ id, ...rest }) => {
+    confirm: z.boolean().optional(),
+  }, async ({ id, confirm, ...rest }) => {
     try {
       requireWrites(config);
+      requireConfirm("immich_update_shared_link", confirm);
       return asMcpResponse(await sdk.updateSharedLink({ id, sharedLinkEditDto: rest as never }));
     } catch (e) { return asMcpError(surfaceError(e)); }
   });
