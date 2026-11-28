@@ -41,7 +41,7 @@ export const TOOL_SEARCH_META: Readonly<Record<string, ToolSearchMeta>> = Object
 
   // libraries.ts
   immich_list_libraries: entry("libraries", ["folders", "catalog", "mounts"]),
-  immich_get_library_statistics: entry("libraries", ["totals", "images", "videos"]),
+  immich_get_library_statistics: entry("libraries", ["occupancy", "footprint", "scanned"]),
 
   // assets.ts
   immich_list_assets: entry("assets", ["library", "browse", "inventory"]),
