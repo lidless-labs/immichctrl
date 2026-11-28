@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { installFakeSdk, resetFakeSdk, sdkCalls, mockSdkResponse } from "./_fake-sdk.js";
+import { installFakeSdk, resetFakeSdk, sdkCalls, mockSdkResponse, mockSdkError } from "./_fake-sdk.js";
 
 installFakeSdk();
 
@@ -28,6 +28,48 @@ describe("system tools", () => {
     const out = await callTool(server, "immich_ping");
     expect(sdkCalls[0]?.fn).toBe("pingServer");
     expect(JSON.stringify(out)).toContain("pong");
+  });
+
+  it("immich_get_server_version returns version, about, and release details", async () => {
+    mockSdkResponse("getServerVersion", { major: 2, minor: 7, patch: 5 });
+    mockSdkResponse("getAboutInfo", { version: "v2.7.5", build: "abc123" });
+    mockSdkResponse("getVersionCheck", { checkedAt: "2026-01-01", releaseVersion: "v2.8.0" });
+
+    const out = JSON.parse((await callTool(server, "immich_get_server_version") as { content: [{ text: string }] }).content[0].text);
+    expect(out).toEqual({
+      version: "2.7.5",
+      about: { version: "v2.7.5", build: "abc123" },
+      versionCheck: { checkedAt: "2026-01-01", releaseVersion: "v2.8.0" },
+    });
+    expect(sdkCalls.map((call) => call.fn)).toEqual(["getServerVersion", "getAboutInfo", "getVersionCheck"]);
+  });
+
+  it("immich_get_server_version reports an individual failed call without hiding other results", async () => {
+    mockSdkResponse("getServerVersion", { major: 2, minor: 7, patch: 5 });
+    mockSdkError("getAboutInfo", new Error("permission denied"));
+    mockSdkResponse("getVersionCheck", { releaseVersion: "v2.8.0" });
+
+    const out = JSON.parse((await callTool(server, "immich_get_server_version") as { content: [{ text: string }] }).content[0].text);
+    expect(out).toEqual({
+      version: "2.7.5",
+      versionCheck: { releaseVersion: "v2.8.0" },
+      errors: { about: "permission denied" },
+    });
+  });
+
+  it("immich_get_server_version reports all failed calls", async () => {
+    mockSdkError("getServerVersion", new Error("version unavailable"));
+    mockSdkError("getAboutInfo", new Error("about unavailable"));
+    mockSdkError("getVersionCheck", new Error("check unavailable"));
+
+    const out = JSON.parse((await callTool(server, "immich_get_server_version") as { content: [{ text: string }] }).content[0].text);
+    expect(out).toEqual({
+      errors: {
+        version: "version unavailable",
+        about: "about unavailable",
+        versionCheck: "check unavailable",
+      },
+    });
   });
 
   it("immich_get_server_info calls getServerConfig", async () => {

@@ -75,8 +75,8 @@ const registered = registerAllTools();
 const registeredNames = Object.keys(registered).sort();
 
 describe("search metadata (Immich Runbook Step 3)", () => {
-  it("covers exactly all 74 registered tools", () => {
-    expect(registeredNames).toHaveLength(74);
+  it("covers exactly all 75 registered tools", () => {
+    expect(registeredNames).toHaveLength(75);
     expect(Object.keys(TOOL_SEARCH_META).sort()).toEqual(registeredNames);
   });
 

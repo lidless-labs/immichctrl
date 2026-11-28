@@ -14,6 +14,40 @@ export function registerSystemTools(server: McpServer, _config: Config): void {
   });
 
   server.tool(
+    "immich_get_server_version",
+    "Return the Immich server version, build details, and latest known release.",
+    {},
+    async () => {
+      const [versionResult, aboutResult, versionCheckResult] = await Promise.allSettled([
+        Promise.resolve().then(() => sdk.getServerVersion()),
+        Promise.resolve().then(() => sdk.getAboutInfo()),
+        Promise.resolve().then(() => sdk.getVersionCheck()),
+      ]);
+      const result: {
+        version?: string;
+        about?: Awaited<ReturnType<typeof sdk.getAboutInfo>>;
+        versionCheck?: Awaited<ReturnType<typeof sdk.getVersionCheck>>;
+        errors?: Record<string, string>;
+      } = {};
+      const errors: Record<string, string> = {};
+
+      if (versionResult.status === "fulfilled") {
+        const { major, minor, patch } = versionResult.value;
+        result.version = `${major}.${minor}.${patch}`;
+      } else {
+        errors.version = surfaceError(versionResult.reason);
+      }
+      if (aboutResult.status === "fulfilled") result.about = aboutResult.value;
+      else errors.about = surfaceError(aboutResult.reason);
+      if (versionCheckResult.status === "fulfilled") result.versionCheck = versionCheckResult.value;
+      else errors.versionCheck = surfaceError(versionCheckResult.reason);
+
+      if (Object.keys(errors).length > 0) result.errors = errors;
+      return asMcpResponse(result);
+    },
+  );
+
+  server.tool(
     "immich_get_server_info",
     "Return Immich server config (login page, OAuth, theme, etc.).",
     {},

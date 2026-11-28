@@ -33,6 +33,7 @@ const entry = (domain: Domain, keywords: readonly string[]): ToolSearchMeta =>
 export const TOOL_SEARCH_META: Readonly<Record<string, ToolSearchMeta>> = Object.freeze({
   // system.ts
   immich_ping: entry("system", ["healthcheck", "reachable", "alive"]),
+  immich_get_server_version: entry("system", ["compatibility", "upgrade", "current"]),
   immich_get_server_info: entry("system", ["configuration", "branding", "authentication"]),
   immich_get_server_statistics: entry("system", ["totals", "census", "headcount"]),
   immich_get_capabilities: entry("system", ["modules", "availability", "support"]),

@@ -37,7 +37,7 @@ function makeFakeFn(fn: string) {
 export function installFakeSdk(): void {
   vi.mock("@immich/sdk", () => {
     const fns = [
-      "pingServer", "getServerVersion", "getServerConfig", "getServerFeatures",
+      "pingServer", "getServerVersion", "getAboutInfo", "getVersionCheck", "getServerConfig", "getServerFeatures",
       "getServerStatistics", "getStorage",
       "searchAssets", "getAssetInfo", "getAssetStatistics", "getAssetOriginalPath",
       "getAssetThumbnailPath", "uploadAsset", "updateAsset", "updateAssets", "deleteAssets",
