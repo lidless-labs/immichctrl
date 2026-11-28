@@ -7,32 +7,38 @@ type AlbumAsset = Awaited<ReturnType<typeof searchAssets>>["assets"]["items"][nu
 
 export async function getAlbumAssets(albumId: string, assetCount: number): Promise<AlbumAsset[]> {
   const assets: AlbumAsset[] = [];
-  let page = 1;
-  let total: number | undefined;
+  let page: number | undefined;
+  const requestedPages = new Set<number>();
 
-  do {
-    const result = await searchAssets({
-      metadataSearchDto: { albumIds: [albumId], size: ALBUM_ASSET_PAGE_SIZE, page },
-    });
-    if (total === undefined) {
-      total = result.assets.total;
-      if (assetCount > 0 && total === 0) {
-        throw new Error(`Album ${albumId} reports ${assetCount} assets, but album search returned none.`);
+  for (;;) {
+    if (page !== undefined) {
+      if (requestedPages.has(page)) {
+        throw new Error(`Album ${albumId} asset search repeated page ${page}.`);
       }
-    } else if (result.assets.total !== total) {
-      throw new Error(`Album ${albumId} asset search total changed during pagination.`);
+      requestedPages.add(page);
     }
-
+    const result = await searchAssets({
+      metadataSearchDto: {
+        albumIds: [albumId],
+        size: ALBUM_ASSET_PAGE_SIZE,
+        ...(page !== undefined ? { page } : {}),
+      },
+    });
     const pageAssets = result.assets.items;
-    if (pageAssets.length === 0 && assets.length < total) {
-      throw new Error(`Album ${albumId} asset search stopped at ${assets.length} of ${total} assets.`);
-    }
+    if (pageAssets.length === 0) break;
     assets.push(...pageAssets);
-    if (assets.length > total) {
-      throw new Error(`Album ${albumId} asset search returned more than its reported total of ${total}.`);
+    const nextPage = result.assets.nextPage;
+    if (nextPage === null || nextPage === undefined) break;
+    const parsedPage = Number.parseInt(nextPage, 10);
+    if (!Number.isFinite(parsedPage) || parsedPage < 1) {
+      throw new Error(`Album ${albumId} asset search returned invalid nextPage ${nextPage}.`);
     }
-    page += 1;
-  } while (assets.length < (total ?? 0));
+    page = parsedPage;
+  }
+
+  if (assets.length < assetCount) {
+    throw new Error(`Album ${albumId} reports ${assetCount} assets, but album search returned ${assets.length}.`);
+  }
 
   return assets;
 }
@@ -45,7 +51,7 @@ type AlbumWithContract = Album & {
 
 export async function getAlbumWithAssets(id: string, withoutAssets = false): Promise<AlbumWithContract> {
   const album = await getAlbumInfo({ id });
-  const owner = album.albumUsers[0]?.user;
+  const owner = album.albumUsers.find((user) => user.role === "owner")?.user ?? album.albumUsers[0]?.user;
   const summary: AlbumWithContract = {
     ...album,
     ...(owner ? { owner, ownerId: owner.id } : {}),

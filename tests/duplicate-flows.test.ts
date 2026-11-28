@@ -54,7 +54,7 @@ function parsePayload(out: unknown): Record<string, unknown> {
 
 function mockAlbumAssets(ids: string[]): void {
   mockSdkResponse("searchAssets", {
-    assets: { items: ids.map((id) => ({ id })), total: ids.length },
+    assets: { items: ids.map((id) => ({ id })), count: ids.length, total: ids.length, nextPage: null },
   });
 }
 
@@ -433,8 +433,8 @@ describe("duplicate-flows", () => {
       expect(idx.get("asset-a")![0]!.name).toBe("Vacation");
       expect(idx.get("asset-z")).toBeUndefined();
       expect(sdkCalls.filter((call) => call.fn === "searchAssets").map((call) => call.args[0])).toEqual([
-        { metadataSearchDto: { albumIds: ["alb-1"], size: 1000, page: 1 } },
-        { metadataSearchDto: { albumIds: ["alb-2"], size: 1000, page: 1 } },
+        { metadataSearchDto: { albumIds: ["alb-1"], size: 1000 } },
+        { metadataSearchDto: { albumIds: ["alb-2"], size: 1000 } },
       ]);
     });
 
@@ -442,13 +442,19 @@ describe("duplicate-flows", () => {
       resetFakeSdk();
       mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "Vacation", assetCount: 1001 }]);
       mockSdkResponses("searchAssets", [
-        { assets: { items: Array.from({ length: 1000 }, (_, i) => ({ id: "asset-" + i })), total: 1001 } },
-        { assets: { items: [{ id: "asset-1000" }], total: 1001 } },
+        {
+          assets: {
+            items: Array.from({ length: 1000 }, (_, i) => ({ id: "asset-" + i })),
+            count: 1000, total: 1000, nextPage: "2",
+          },
+        },
+        { assets: { items: [{ id: "asset-1000" }], count: 1, total: 1, nextPage: null } },
       ]);
       const index = await buildAssetAlbumIndex();
       expect(index.size).toBe(1001);
+      expect([...index.keys()].sort()).toEqual(Array.from({ length: 1001 }, (_, i) => "asset-" + i).sort());
       expect(sdkCalls.filter((call) => call.fn === "searchAssets").map((call) => call.args[0])).toEqual([
-        { metadataSearchDto: { albumIds: ["alb-1"], size: 1000, page: 1 } },
+        { metadataSearchDto: { albumIds: ["alb-1"], size: 1000 } },
         { metadataSearchDto: { albumIds: ["alb-1"], size: 1000, page: 2 } },
       ]);
     });
@@ -457,7 +463,7 @@ describe("duplicate-flows", () => {
       resetFakeSdk();
       mockSdkResponse("getAllAlbums", [{ id: "alb-1", albumName: "A", assetCount: 2 }]);
       mockAlbumAssets([]);
-      await expect(buildAssetAlbumIndex()).rejects.toThrow(/reports 2 assets, but album search returned none/);
+      await expect(buildAssetAlbumIndex()).rejects.toThrow(/reports 2 assets, but album search returned 0/);
     });
 
     it("v0.4.1: throws when getAllAlbums throws (fail-fast, not fail-open)", async () => {

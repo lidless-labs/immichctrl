@@ -30,7 +30,7 @@
 
 **How it differs.** It is ctl-first and MCP-compatible: the package installs `immichctrl` for operator use, while `immichctrl mcp` and `immich-mcp` keep the full MCP adapter available. The MCP surface remains broad: 79 tools across 18 tool groups, including memories, duplicate detection with checksum-safe resolution, access auditing, trash auditing, and motion-photo stacks that other Immich MCP servers do not cover. Writes are off by default and destructive calls demand explicit confirmation, so an agent cannot quietly delete your photos.
 
-This release requires Immich Server 3.2.0 or newer for album-scoped searches ([Search API v2 was introduced in 3.2.0](https://github.com/immich-app/immich/discussions/31408)). The `@immich/sdk` 3.4.2 integration was typechecked, unit-tested, and built; no live Immich server was available for verification.
+This release requires Immich Server 3.0.0 or newer. The `@immich/sdk` 3.4.2 integration was typechecked, unit-tested, and built; no live Immich server was available for verification.
 
 ## What it does
 

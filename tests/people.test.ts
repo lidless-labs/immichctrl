@@ -70,13 +70,38 @@ describe("people tools - gates", () => {
   });
   it("immich_merge_people with confirm proceeds", async () => {
     resetFakeSdk();
-    mockSdkResponse("mergePeople", []);
+    mockSdkResponse("mergePersonLegacy", []);
     const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
     registerPeopleTools(server, cfgWrite);
     const out = await callTool(server, "immich_merge_people", { id: UUID_A, ids: [UUID_B], confirm: true }) as { isError?: boolean };
     expect(out.isError).toBeFalsy();
-    expect(sdkCalls[0]?.fn).toBe("mergePeople");
-    expect(sdkCalls[0]?.args).toEqual([{ mergePersonDto: { ids: [UUID_A, UUID_B] } }]);
+    expect(sdkCalls.map((call) => call.fn)).toEqual(["getPerson", "mergePersonLegacy"]);
+    expect(sdkCalls[0]?.args).toEqual([{ id: UUID_A }]);
+    expect(sdkCalls[1]?.args).toEqual([{ id: UUID_A, mergePersonDto: { ids: [UUID_B] } }]);
+  });
+  it("immich_merge_people rejects target ids and duplicate ids", async () => {
+    for (const ids of [[UUID_A, UUID_B], [UUID_B, UUID_B]]) {
+      resetFakeSdk();
+      const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
+      registerPeopleTools(server, cfgWrite);
+      const out = await callTool(server, "immich_merge_people", {
+        id: UUID_A, ids, confirm: true,
+      }) as { isError?: boolean };
+      expect(out.isError).toBe(true);
+      expect(sdkCalls).toHaveLength(0);
+    }
+  });
+  it("immich_merge_people refuses to merge when the target cannot be read", async () => {
+    resetFakeSdk();
+    const { mockSdkError } = await import("./_fake-sdk.js");
+    mockSdkError("getPerson", new Error("Person not found"));
+    const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
+    registerPeopleTools(server, cfgWrite);
+    const out = await callTool(server, "immich_merge_people", {
+      id: UUID_A, ids: [UUID_B], confirm: true,
+    }) as { isError?: boolean };
+    expect(out.isError).toBe(true);
+    expect(sdkCalls.map((call) => call.fn)).toEqual(["getPerson"]);
   });
 });
 

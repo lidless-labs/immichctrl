@@ -29,14 +29,16 @@ describe("album tools - reads", () => {
       id: "x", albumName: "Trip", assetCount: 1,
       albumUsers: [{ role: "owner", user: { id: "owner-id", name: "Owner" } }],
     });
-    mockSdkResponse("searchAssets", { assets: { items: [{ id: "asset-1" }], total: 1 } });
+    mockSdkResponse("searchAssets", {
+      assets: { items: [{ id: "asset-1" }], count: 1, total: 1, nextPage: null },
+    });
     const out = await callTool(server, "immich_get_album", { id: "00000000-0000-0000-0000-000000000001" }) as {
       content: Array<{ text: string }>;
     };
     const payload = JSON.parse(out.content[0]!.text) as Record<string, unknown>;
     expect(sdkCalls.map((call) => call.fn)).toEqual(["getAlbumInfo", "searchAssets"]);
     expect(sdkCalls[1]?.args[0]).toEqual({
-      metadataSearchDto: { albumIds: ["00000000-0000-0000-0000-000000000001"], size: 1000, page: 1 },
+      metadataSearchDto: { albumIds: ["00000000-0000-0000-0000-000000000001"], size: 1000 },
     });
     expect(payload.ownerId).toBe("owner-id");
     expect(payload.owner).toEqual({ id: "owner-id", name: "Owner" });
