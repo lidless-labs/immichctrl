@@ -31,6 +31,20 @@ describe("kit tool annotations", () => {
     }
   });
 
+  it("requires approval annotations for public share links and host path uploads", () => {
+    const server = createMcpServer(config);
+    const reg = (server as unknown as {
+      _registeredTools: Record<string, { annotations?: ToolAnnotations }>;
+    })._registeredTools;
+    for (const name of [
+      "immich_create_shared_link",
+      "immich_update_shared_link",
+      "immich_upload_asset_from_path",
+    ]) {
+      expect(reg[name]?.annotations, name).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    }
+  });
+
   it("keeps the three-tier meaning: reads read-only, safe writes non-destructive, destructive fail-closed", () => {
     expect(annotationsForTier("read")).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     expect(annotationsForTier("safe-write")).toMatchObject({ readOnlyHint: false, destructiveHint: false });

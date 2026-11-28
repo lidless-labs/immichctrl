@@ -115,7 +115,8 @@ const IMMICH_TOOL_TIERS: Record<string, ToolTier> = {
   immich_download_asset_original: "read",
   immich_download_asset_thumbnail: "read",
   immich_get_asset_statistics: "read",
-  immich_upload_asset_from_path: "safe-write",
+  // Reads host filesystem data, even though paths are confined to the configured upload root.
+  immich_upload_asset_from_path: "destructive",
   immich_update_asset: "safe-write",
   immich_bulk_update_assets: "destructive",
   immich_delete_asset: "destructive",
@@ -157,8 +158,9 @@ const IMMICH_TOOL_TIERS: Record<string, ToolTier> = {
   // shared-links.ts
   immich_list_shared_links: "read",
   immich_get_shared_link: "read",
-  immich_create_shared_link: "safe-write",
-  immich_update_shared_link: "safe-write",
+  // Share links expose library assets to anyone who has the link.
+  immich_create_shared_link: "destructive",
+  immich_update_shared_link: "destructive",
   immich_delete_shared_link: "destructive",
 
   // activities.ts
