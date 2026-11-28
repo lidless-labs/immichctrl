@@ -88,10 +88,10 @@ describe("library tools through MCP", () => {
     for (const tool of libraries) {
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, idempotentHint: true });
     }
-    expect(tools).toHaveLength(76);
+    expect(tools).toHaveLength(79);
     const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
     const documented = [...readme.split("## Tools\n")[1]!.split("## Configuration")[0]!.matchAll(/^- `([a-z_]+)`/gm)].map((match) => match[1]);
     expect(documented.sort()).toEqual(tools.map((tool) => tool.name).sort());
-    expect(readme).toContain(`${tools.length} tools across 17 tool groups`);
+    expect(readme).toContain(`${tools.length} tools across 18 tool groups`);
   });
 });

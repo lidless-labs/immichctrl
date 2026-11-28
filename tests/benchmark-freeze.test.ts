@@ -176,7 +176,7 @@ describe("dynamic-tools benchmark freeze", () => {
 
   it("keeps every expected or accepted alternative label registered", () => {
     const registered = new Set(Object.keys(registeredTools(createRegisteredServer(false))));
-    expect(registered.size).toBe(76);
+    expect(registered.size).toBe(77);
 
     const unknown: Array<{ id: string; tool: string }> = [];
     for (const prompt of frozen.prompts) {

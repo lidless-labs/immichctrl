@@ -19,6 +19,7 @@ export const DOMAINS = Object.freeze([
   "stacks",
   "trash",
   "jobs",
+  "access",
 ] as const);
 
 export type Domain = (typeof DOMAINS)[number];
@@ -34,6 +35,7 @@ const entry = (domain: Domain, keywords: readonly string[]): ToolSearchMeta =>
 export const TOOL_SEARCH_META: Readonly<Record<string, ToolSearchMeta>> = Object.freeze({
   // system.ts
   immich_ping: entry("system", ["healthcheck", "reachable", "alive"]),
+  immich_get_server_version: entry("system", ["compatibility", "upgrade", "current"]),
   immich_get_server_info: entry("system", ["configuration", "branding", "authentication"]),
   immich_get_server_statistics: entry("system", ["totals", "census", "headcount"]),
   immich_get_capabilities: entry("system", ["modules", "availability", "support"]),
@@ -135,4 +137,8 @@ export const TOOL_SEARCH_META: Readonly<Record<string, ToolSearchMeta>> = Object
   // jobs.ts
   immich_list_jobs: entry("jobs", ["queues", "workers", "asynchronous"]),
   immich_run_job: entry("jobs", ["trigger", "execute", "dispatch"]),
+
+  // access.ts
+  immich_list_api_keys: entry("access", ["credentials", "authorization", "audit"]),
+  immich_list_sessions: entry("access", ["devices", "sign ins", "activity"]),
 });
