@@ -18,6 +18,7 @@ export const DOMAINS = Object.freeze([
   "stacks",
   "trash",
   "jobs",
+  "access",
 ] as const);
 
 export type Domain = (typeof DOMAINS)[number];
@@ -130,4 +131,8 @@ export const TOOL_SEARCH_META: Readonly<Record<string, ToolSearchMeta>> = Object
   // jobs.ts
   immich_list_jobs: entry("jobs", ["queues", "workers", "asynchronous"]),
   immich_run_job: entry("jobs", ["trigger", "execute", "dispatch"]),
+
+  // access.ts
+  immich_list_api_keys: entry("access", ["credentials", "authorization", "audit"]),
+  immich_list_sessions: entry("access", ["devices", "sign ins", "activity"]),
 });

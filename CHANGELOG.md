@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file. Format foll
 - Tool annotations are now built with the kit's `annotationsForTier`. Reads and destructive tools keep their meaning; each hint is now explicit (`destructiveHint: false` on reads, plus `idempotentHint` and `openWorldHint` on every tool). Safe writes keep `destructiveHint: false`. An unknown tier now resolves to destructive.
 
 ### Added
+- Added read-only `immich_list_api_keys` and `immich_list_sessions` tools with explicit metadata allowlists and permission-specific 403 errors.
 - Authenticated Streamable HTTP mode on `/mcp` with per-session MCP servers, bounded sessions and request bodies, idle expiry, and graceful shutdown. Start with `node dist/index.js --http` or `immichctrl mcp --http`. The default port is `3112`.
 - Claude Code and Codex HTTP configuration examples and a hardened example systemd user service.
 - `IMMICH_CA_CERT` option: path to a PEM CA bundle trusted for Immich requests (added to Node's default trust store: bundled Mozilla roots plus `NODE_EXTRA_CA_CERTS` on Node 22.15+/23.9+, bundled roots only on older Node), so self-signed setups can keep verification on.
