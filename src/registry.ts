@@ -98,6 +98,7 @@ export function createToolRegistry(tiers: Record<string, ToolTier>): ToolRegistr
 const IMMICH_TOOL_TIERS: Record<string, ToolTier> = {
   // system.ts
   immich_ping: "read",
+  immich_get_server_version: "read",
   immich_get_server_info: "read",
   immich_get_server_statistics: "read",
   immich_get_capabilities: "read",
