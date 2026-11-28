@@ -29,6 +29,15 @@ describe("album tools - reads", () => {
     await callTool(server, "immich_get_album", { id: "00000000-0000-0000-0000-000000000001" });
     expect(sdkCalls[0]?.fn).toBe("getAlbumInfo");
   });
+  it("immich_get_album withoutAssets omits returned assets", async () => {
+    mockSdkResponse("getAlbumInfo", { id: "x", assets: [{ id: "asset" }] });
+    const out = await callTool(server, "immich_get_album", {
+      id: "00000000-0000-0000-0000-000000000001",
+      withoutAssets: true,
+    }) as { content: Array<{ text: string }> };
+    expect(sdkCalls[0]?.args).toEqual([{ id: "00000000-0000-0000-0000-000000000001" }]);
+    expect(out.content[0]?.text).not.toContain("assets");
+  });
   it("immich_get_album_statistics calls getAlbumStatistics", async () => {
     mockSdkResponse("getAlbumStatistics", { owned: 1, shared: 0, notShared: 1 });
     await callTool(server, "immich_get_album_statistics");

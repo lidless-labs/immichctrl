@@ -18,7 +18,15 @@ export function registerAlbumTools(server: McpServer, config: Config): void {
     id: Uuid,
     withoutAssets: z.boolean().optional(),
   }, async (args) => {
-    try { return asMcpResponse(await sdk.getAlbumInfo(args)); }
+    try {
+      const { id, withoutAssets } = args;
+      const album = await sdk.getAlbumInfo({ id });
+      if (withoutAssets && album && typeof album === "object") {
+        const { assets: _assets, ...summary } = album as unknown as Record<string, unknown>;
+        return asMcpResponse(summary);
+      }
+      return asMcpResponse(album);
+    }
     catch (e) { return asMcpError(surfaceError(e)); }
   });
 

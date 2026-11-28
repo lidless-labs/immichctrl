@@ -45,7 +45,7 @@ export function installFakeSdk(): void {
       "searchSmart", "searchRandom",
       "getAllAlbums", "getAlbumInfo", "createAlbum", "updateAlbumInfo", "deleteAlbum",
       "addAssetsToAlbum", "removeAssetFromAlbum", "getAlbumStatistics",
-      "getAllPeople", "getPerson", "updatePerson", "mergePerson", "getPersonStatistics",
+      "getAllPeople", "getPerson", "updatePerson", "mergePersonLegacy", "getPersonStatistics",
       "getAllTags", "getTagById", "createTag", "updateTag", "deleteTag", "tagAssets", "untagAssets",
       "getAllSharedLinks", "getSharedLinkById", "createSharedLink", "updateSharedLink", "removeSharedLink",
       "getActivities", "createActivity", "deleteActivity", "getActivityStatistics",

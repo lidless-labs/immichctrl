@@ -73,7 +73,11 @@ export class ImmichClient {
     return getAllAlbums(args);
   }
   getAlbum(id: string, withoutAssets?: boolean): Promise<unknown> {
-    return getAlbumInfo({ id, withoutAssets });
+    return getAlbumInfo({ id }).then((album) => {
+      if (!withoutAssets || !album || typeof album !== "object") return album;
+      const { assets: _assets, ...summary } = album as Record<string, unknown>;
+      return summary;
+    });
   }
   albumStatistics(): Promise<unknown> {
     return getAlbumStatistics();

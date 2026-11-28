@@ -30,6 +30,8 @@
 
 **How it differs.** It is ctl-first and MCP-compatible: the package installs `immichctrl` for operator use, while `immichctrl mcp` and `immich-mcp` keep the full MCP adapter available. The MCP surface remains broad: 79 tools across 18 tool groups, including memories, duplicate detection with checksum-safe resolution, access auditing, trash auditing, and motion-photo stacks that other Immich MCP servers do not cover. Writes are off by default and destructive calls demand explicit confirmation, so an agent cannot quietly delete your photos.
 
+SDK compatibility is verified against Immich Server 3.0.x. Other server versions have not been verified.
+
 ## What it does
 
 `immichctrl` connects a self-hosted Immich photo library to operator workflows and MCP-compatible AI clients. The CLI covers read-only server, library, search, people, album, tag, duplicate, jobs, and memories workflows. The MCP adapter turns Immich's REST API into 79 typed, schema-validated tool calls grouped into 18 tool groups, so an MCP-compatible AI client can drive your photo and video library directly:

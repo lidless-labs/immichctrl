@@ -68,7 +68,7 @@ export function registerPeopleTools(server: McpServer, config: Config): void {
     try {
       requireWrites(config);
       requireConfirm("immich_merge_people", confirm);
-      return asMcpResponse(await sdk.mergePerson({ id, mergePersonDto: { ids } as never }));
+      return asMcpResponse(await sdk.mergePersonLegacy({ id, mergePersonDto: { ids } as never }));
     } catch (e) { return asMcpError(surfaceError(e)); }
   });
 
