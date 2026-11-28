@@ -7,7 +7,6 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerAccessTools } from "../src/tools/access.js";
 
 const config = { baseUrl: "https://photos.example.com/api", apiKey: "test-key", allowWrites: false, verifySsl: true };
-const filteredValue = "do-not-return-this-value";
 
 async function callTool(server: McpServer, name: string) {
   const tools = (server as unknown as {
@@ -36,9 +35,9 @@ describe("access tools", () => {
       permissions: ["asset.read"],
       createdAt: "2025-01-01T00:00:00.000Z",
       updatedAt: "2025-01-02T00:00:00.000Z",
-      ["secret"]: filteredValue,
-      key: "never-return-this-key",
-      ["token"]: filteredValue,
+      ["secret"]: "filtered-secret-sentinel",
+      key: "filtered-key-sentinel",
+      ["token"]: "filtered-token-sentinel",
     }]);
 
     const result = await callTool(makeServer(), "immich_list_api_keys");
@@ -50,7 +49,10 @@ describe("access tools", () => {
       createdAt: "2025-01-01T00:00:00.000Z",
       updatedAt: "2025-01-02T00:00:00.000Z",
     }]);
-    expect(responseText(result)).not.toContain(filteredValue);
+    const serialized = JSON.stringify(result);
+    expect(serialized).not.toContain("filtered-secret-sentinel");
+    expect(serialized).not.toContain("filtered-key-sentinel");
+    expect(serialized).not.toContain("filtered-token-sentinel");
   });
 
   it("lists session metadata and drops tokens and fields outside the allowlist", async () => {
@@ -63,8 +65,8 @@ describe("access tools", () => {
       updatedAt: "2025-01-02T00:00:00.000Z",
       expiresAt: "2025-02-01T00:00:00.000Z",
       current: true,
-      ["token"]: filteredValue,
-      accessToken: filteredValue,
+      ["token"]: "filtered-token-sentinel",
+      accessToken: "filtered-access-token-sentinel",
       isPendingSyncReset: true,
     }]);
 
@@ -80,7 +82,9 @@ describe("access tools", () => {
       expiresAt: "2025-02-01T00:00:00.000Z",
       current: true,
     }]);
-    expect(responseText(result)).not.toContain(filteredValue);
+    const serialized = JSON.stringify(result);
+    expect(serialized).not.toContain("filtered-token-sentinel");
+    expect(serialized).not.toContain("filtered-access-token-sentinel");
   });
 
   it("returns an empty list when the API has no keys or sessions", async () => {
