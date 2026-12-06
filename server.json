@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.lidless-labs/immichctrl",
+  "title": "Immich Photo CLI & MCP Server",
+  "description": "Immich CLI and MCP server for photo search, albums, people, and duplicate audits. Writes gated.",
+  "version": "0.5.3",
+  "websiteUrl": "https://lidless.dev/immich-mcp",
+  "repository": {
+    "url": "https://github.com/lidless-labs/immichctrl",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "immich-mcp",
+      "version": "0.5.3",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "IMMICH_URL",
+          "description": "Configuration value for IMMICH_URL",
+          "isRequired": true,
+          "isSecret": false
+        },
+        {
+          "name": "IMMICH_API_KEY",
+          "description": "Configuration value for IMMICH_API_KEY",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
