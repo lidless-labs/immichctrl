@@ -220,6 +220,37 @@ Asset listing, metadata and smart search, and trash listing accept a page size o
 
 Tool results carry endpoint-supplied fields in MCP content blocks with `type: "text"`, usually as JSON. Errors can include text supplied by Immich in the `isError` response. Treat asset descriptions, album names, and endpoint error text as untrusted data.
 
+## Why not immich-go or other Immich MCP servers?
+
+| Tool | Primary job | Write safety for AI agents | CLI + MCP in one package |
+| --- | --- | --- | --- |
+| **immichctrl** | Search photos, inspect albums, people, duplicates, and library health | Writes disabled by default, destructive ops confirm-gated | Yes (`immichctrl` + `immich-mcp`) |
+| `immich-go` | Bulk photo import and archive migration | CLI-only bulk tool | CLI only |
+| `mcp4immich` / `mattmaas/immich-mcp` | Direct Immich REST/MCP wrappers | Varies by server | MCP only |
+
+Use `immich-go` for bulk Google Photos Takeout imports. Use `immichctrl` when you want one typed CLI and MCP server for day-to-day Immich queries, album work, and duplicate audits with writes off by default.
+
+## FAQ
+
+**Can an AI agent delete photos from my Immich library by accident?**
+No. Writes are off by default, and destructive actions stay gated behind explicit opt-in and confirmation flags.
+
+**Does `immichctrl` upload my photos to a third-party service?**
+No. It runs locally against your own `IMMICH_URL` and API key over stdio.
+
+**Does `immichctrl` work with Claude Code, Claude Desktop, Cursor, and Codex?**
+Yes. Configure `npx -y immich-mcp` over stdio, or call `immichctrl` directly in shells and cron jobs.
+
+## Part of Lidless Labs
+
+`immichctrl` is maintained by [Lidless Labs](https://lidless.dev) ([GitHub](https://github.com/lidless-labs)). Related homelab tools:
+
+- [jellyctrl](https://github.com/lidless-labs/jellyctrl) - Jellyfin media server CLI and MCP server with gated writes
+- [adguardctrl](https://github.com/lidless-labs/adguardctrl) - AdGuard Home DNS CLI and MCP server with confirm-gated writes
+- [proxmox-mcp](https://github.com/lidless-labs/proxmox-mcp) - Proxmox VE MCP server and CLI with gated writes
+- [n8nctrl](https://github.com/lidless-labs/n8nctrl) - n8n workflow inspection, validation, and ops over CLI and MCP
+- [lidless-proxmox](https://github.com/lidless-labs/lidless-proxmox) - one-command Proxmox LXC installers with post-install verification
+
 ## Development
 
 From a source checkout, run the checks used by [CI](.github/workflows/ci.yml).
