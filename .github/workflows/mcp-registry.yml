@@ -5,10 +5,12 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   publish:
+    permissions:
+      contents: read
+      id-token: write
     name: MCP Registry
     runs-on: ubuntu-latest
     steps:

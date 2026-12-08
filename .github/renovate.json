@@ -1,24 +1,53 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "schedule": ["every weekend"],
+  "extends": [
+    "config:recommended"
+  ],
+  "schedule": [
+    "every weekend"
+  ],
   "dependencyDashboard": true,
   "packageRules": [
     {
-      "matchPackageNames": ["@immich/sdk"],
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "npm major updates"
+    },
+    {
+      "matchPackageNames": [
+        "@immich/sdk"
+      ],
       "groupName": "@immich/sdk",
       "automerge": false
     },
     {
-      "matchPackageNames": ["@modelcontextprotocol/sdk"],
+      "matchPackageNames": [
+        "@modelcontextprotocol/sdk"
+      ],
       "groupName": "@modelcontextprotocol/sdk",
       "automerge": false
     },
     {
-      "matchUpdateTypes": ["minor", "patch"],
-      "matchPackageNames": ["!@immich/sdk", "!@modelcontextprotocol/sdk"],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "matchPackageNames": [
+        "!@immich/sdk",
+        "!@modelcontextprotocol/sdk"
+      ],
       "groupName": "non-critical minor + patch",
       "automerge": true
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "GitHub Actions"
     }
   ]
 }
