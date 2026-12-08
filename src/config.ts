@@ -14,6 +14,23 @@ export interface Config {
   localFileAccess?: boolean;
   /** Canonical absolute upload directory, resolved at startup. Unset denies uploads. */
   uploadBaseDir?: string;
+  /** Canonical absolute directory for CSV exports (IMMICH_EXPORT_DIR), resolved at startup. Unset denies exportTo. */
+  exportDir?: string;
+}
+
+/** Resolve an operator-configured directory root once at startup, or fail with a clear message. */
+function resolveDirRoot(key: string, raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  if (!isAbsolute(raw)) {
+    throw new Error(`${key} must be an absolute path`);
+  }
+  try {
+    const resolved = realpathSync(raw);
+    if (!statSync(resolved).isDirectory()) throw new Error("not a directory");
+    return resolved;
+  } catch {
+    throw new Error(`${key} must resolve to an existing directory`);
+  }
 }
 
 /**
@@ -89,19 +106,8 @@ export function getConfig(): Config {
 
   const apiKey = requiredEnvString(env, "IMMICH_API_KEY", "IMMICH_API_KEY is required");
 
-  const uploadRoot = env.get("IMMICH_UPLOAD_BASE_DIR");
-  let uploadBaseDir: string | undefined;
-  if (uploadRoot) {
-    if (!isAbsolute(uploadRoot)) {
-      throw new Error("IMMICH_UPLOAD_BASE_DIR must be an absolute path");
-    }
-    try {
-      uploadBaseDir = realpathSync(uploadRoot);
-      if (!statSync(uploadBaseDir).isDirectory()) throw new Error("not a directory");
-    } catch {
-      throw new Error("IMMICH_UPLOAD_BASE_DIR must resolve to an existing directory");
-    }
-  }
+  const uploadBaseDir = resolveDirRoot("IMMICH_UPLOAD_BASE_DIR", env.get("IMMICH_UPLOAD_BASE_DIR"));
+  const exportDir = resolveDirRoot("IMMICH_EXPORT_DIR", env.get("IMMICH_EXPORT_DIR"));
 
   const caCertPath = env.get("IMMICH_CA_CERT") || undefined;
 
@@ -109,6 +115,7 @@ export function getConfig(): Config {
     baseUrl: normalizeBaseUrl(baseUrl),
     apiKey,
     uploadBaseDir,
+    ...(exportDir ? { exportDir } : {}),
     allowWrites: boolWithFallback(env, "IMMICH_ALLOW_WRITES", false),
     verifySsl: boolWithFallback(env, "IMMICH_VERIFY_SSL", true),
     ...(caCertPath ? { caCertPath } : {}),

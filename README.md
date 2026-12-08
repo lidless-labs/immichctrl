@@ -212,7 +212,7 @@ flowchart TD
 
 The final step moves discards to trash unless `permanent: true` was requested. `maxDiscards` and the trash restore limit `maxRestore` each default to 5,000 and accept up to 20,000.
 
-On `master`, creating or updating a shared link and uploading a file by path also require `confirm: true`. Uploads must resolve inside `IMMICH_UPLOAD_BASE_DIR`. CSV exports in `immich_resolve_with_keep_strategy` and `immich_audit_trash` require writes and use a new file at a path writable by the server process. Limit host file access to trusted clients.
+On `master`, creating or updating a shared link and uploading a file by path also require `confirm: true`. Uploads must resolve inside `IMMICH_UPLOAD_BASE_DIR`. CSV exports in `immich_resolve_with_keep_strategy` and `immich_audit_trash` require writes and an absolute `IMMICH_EXPORT_DIR` that exists at startup. `exportTo` must be a bare `.csv` file name (no path separators). The server creates it as a new file inside that directory and refuses an existing file or symlink, so `../` and absolute paths are refused. Without `IMMICH_EXPORT_DIR`, exports are denied. `immich_list_shared_links` and `immich_get_shared_link` return link metadata only, without the link key, token, password or slug. Limit host file access to trusted clients.
 
 ### Result size and endpoint text
 

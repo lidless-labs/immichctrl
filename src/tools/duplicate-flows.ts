@@ -1,5 +1,6 @@
+import { constants } from "node:fs";
 import { promises as fs } from "node:fs";
-import { resolve as resolvePath, dirname } from "node:path";
+import { join as joinPath } from "node:path";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as sdk from "@immich/sdk";
@@ -304,7 +305,8 @@ export const RESTORE_NOTE =
 // tab, or carriage return is prefixed with a single quote so Excel/Sheets treat
 // it as literal text instead of evaluating it as a formula on open.
 function csvEscape(value: unknown): string {
-  let s = value === null || value === undefined ? "" : String(value);
+  // Line breaks inside a cell would start a new line for line-oriented readers.
+  let s = value === null || value === undefined ? "" : String(value).replace(/[\r\n]+/g, " ");
   if (s.length > 0 && /^[=+\-@\t\r]/.test(s)) {
     s = `'${s}`;
   }
@@ -312,7 +314,46 @@ function csvEscape(value: unknown): string {
   return s;
 }
 
-export async function writePlanCsv(path: string, rows: EnrichedBucket[]): Promise<void> {
+/**
+ * Write a CSV export into IMMICH_EXPORT_DIR. `exportTo` must be a bare `.csv`
+ * file name: no separators, no absolute paths, no traversal. The file is created
+ * with O_EXCL|O_NOFOLLOW so an existing file or planted symlink is never
+ * followed or overwritten. Errors never echo host paths. Returns the file name.
+ */
+export async function writeExportCsv(config: Config, exportTo: string, content: string): Promise<string> {
+  if (config.localFileAccess === false) throw new Error("Local filesystem access is disabled over HTTP");
+  const root = config.exportDir;
+  if (!root) throw new Error("IMMICH_EXPORT_DIR is required for CSV exports");
+  if (
+    exportTo.length > 255 ||
+    !/^[^/\\\0]+\.csv$/i.test(exportTo) ||
+    exportTo === ".csv"
+  ) {
+    throw new Error("exportTo must be a bare .csv file name inside IMMICH_EXPORT_DIR (no path separators)");
+  }
+  let handle: Awaited<ReturnType<typeof fs.open>>;
+  try {
+    handle = await fs.open(
+      joinPath(root, exportTo),
+      constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
+      0o600,
+    );
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === "EEXIST") {
+      throw new Error(`exportTo target already exists (refusing to overwrite): ${exportTo}`);
+    }
+    throw new Error(`exportTo could not be created in IMMICH_EXPORT_DIR (${code ?? "error"})`);
+  }
+  try {
+    await handle.writeFile(content, "utf8");
+  } finally {
+    await handle.close();
+  }
+  return exportTo;
+}
+
+export function buildPlanCsv(rows: EnrichedBucket[]): string {
   const header = [
     "duplicateId", "filename", "size", "reclaimableBytes", "matchReason",
     "keeperId", "keeperFileCreatedAt", "keeperAlbums",
@@ -335,33 +376,7 @@ export async function writePlanCsv(path: string, rows: EnrichedBucket[]): Promis
       b.flagged?.reason ?? "",
     ].map(csvEscape).join(",");
   }).join("\n");
-  const content = body.length > 0 ? header + "\n" + body + "\n" : header + "\n";
-
-  // Path safety: confirm parent directory exists; surface a clear error if not.
-  // Then write with wx so we never silently clobber an existing file.
-  const absPath = resolvePath(path);
-  const parent = dirname(absPath);
-  try {
-    const stat = await fs.stat(parent);
-    if (!stat.isDirectory()) {
-      throw new Error(`exportTo parent path is not a directory: ${parent}`);
-    }
-  } catch (e) {
-    const code = (e as NodeJS.ErrnoException).code;
-    if (code === "ENOENT") {
-      throw new Error(`exportTo parent directory does not exist: ${parent}`);
-    }
-    throw e;
-  }
-  try {
-    await fs.writeFile(absPath, content, { encoding: "utf8", flag: "wx" });
-  } catch (e) {
-    const code = (e as NodeJS.ErrnoException).code;
-    if (code === "EEXIST") {
-      throw new Error(`exportTo target already exists (refusing to overwrite): ${absPath}`);
-    }
-    throw e;
-  }
+  return body.length > 0 ? header + "\n" + body + "\n" : header + "\n";
 }
 
 // Tail sample: returns the `count` buckets with the lowest reclaimable bytes,
@@ -645,10 +660,8 @@ export function registerDuplicateFlowTools(server: McpServer, config: Config): v
         let exportRowCount: number | undefined;
         if (args.exportTo) {
           requireWrites(config);
-          if (config.localFileAccess === false) throw new Error("Local filesystem access is disabled over HTTP");
           const rows = [...enrichedKept, ...flagged];
-          await writePlanCsv(args.exportTo, rows);
-          exportPath = args.exportTo;
+          exportPath = await writeExportCsv(config, args.exportTo, buildPlanCsv(rows));
           exportRowCount = rows.length;
         }
 
@@ -1182,7 +1195,6 @@ export function registerDuplicateFlowTools(server: McpServer, config: Config): v
         let exportRowCount: number | undefined;
         if (args.exportTo) {
           requireWrites(config);
-          if (config.localFileAccess === false) throw new Error("Local filesystem access is disabled over HTTP");
           const header = "trashedId,filename,sizeBytes,checksum,fileCreatedAt,status";
           const body = trashed
             .map((t) => {
@@ -1202,31 +1214,7 @@ export function registerDuplicateFlowTools(server: McpServer, config: Config): v
             .join("\n");
           const content = body.length > 0 ? header + "\n" + body + "\n" : header + "\n";
 
-          // Parent-dir + wx semantics, mirroring writePlanCsv.
-          const absPath = resolvePath(args.exportTo);
-          const parent = dirname(absPath);
-          try {
-            const stat = await fs.stat(parent);
-            if (!stat.isDirectory()) {
-              throw new Error(`exportTo parent path is not a directory: ${parent}`);
-            }
-          } catch (e) {
-            const code = (e as NodeJS.ErrnoException).code;
-            if (code === "ENOENT") {
-              throw new Error(`exportTo parent directory does not exist: ${parent}`);
-            }
-            throw e;
-          }
-          try {
-            await fs.writeFile(absPath, content, { encoding: "utf8", flag: "wx" });
-          } catch (e) {
-            const code = (e as NodeJS.ErrnoException).code;
-            if (code === "EEXIST") {
-              throw new Error(`exportTo target already exists (refusing to overwrite): ${absPath}`);
-            }
-            throw e;
-          }
-          exportPath = absPath;
+          exportPath = await writeExportCsv(config, args.exportTo, content);
           exportRowCount = trashed.length;
         }
 
