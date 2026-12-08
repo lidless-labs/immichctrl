@@ -60,7 +60,7 @@
   ],
   "dependencies": {
     "@immich/sdk": "^3.4.2",
-    "@lidless-labs/effect-operator-kit": "github:lidless-labs/effect-operator-kit#1505318b2625fc273c51018389e2c61677e073d7",
+    "@lidless-labs/effect-operator-kit": "github:lidless-labs/effect-operator-kit#05815788762986b10d6d589061f100fd9140dbed",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "effect": "^3.21.4",
     "zod": "^3.25.76"
