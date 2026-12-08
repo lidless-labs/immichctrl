@@ -205,7 +205,12 @@ const derived = deriveTiers();
 
 // These tools require a higher advertised approval tier than their requireWrites-only executor
 // gate because they remove assets from albums or tags without deleting the assets themselves.
-const TIERED_ABOVE_GATE = new Set(["immich_remove_assets_from_album", "immich_remove_tag_from_assets"]);
+const TIERED_ABOVE_GATE = new Set([
+  "immich_remove_assets_from_album",
+  "immich_remove_tag_from_assets",
+  // exportTo creates a host file, so the advertised tier is destructive even though the executor gate is requireWrites.
+  "immich_audit_trash",
+]);
 
 describe("tier-registry (Immich Runbook Step 2)", () => {
   it("derives a tier for every one of the 79 server.tool handlers", () => {
@@ -230,6 +235,13 @@ describe("tier-registry (Immich Runbook Step 2)", () => {
       "immich_upload_asset_from_path",
     ]) {
       expect(TOOL_REGISTRY.tierFor(name), name).toBe("destructive");
+    }
+  });
+
+  it("keeps every tool that can write a host file at destructive tier", () => {
+    for (const name of ["immich_resolve_with_keep_strategy", "immich_audit_trash"]) {
+      expect(TOOL_REGISTRY.tierFor(name), name).toBe("destructive");
+      expect(TOOL_REGISTRY.annotationsFor(name), name).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     }
   });
 

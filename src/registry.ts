@@ -194,7 +194,7 @@ const IMMICH_TOOL_TIERS: Record<string, ToolTier> = {
   immich_find_clip_dupes: "read",
   immich_compare_assets: "read",
   immich_audit_active: "read",
-  immich_audit_trash: "safe-write",
+  immich_audit_trash: "destructive",
 
   // memory-flows.ts
   immich_memories_today: "read",

@@ -54,6 +54,7 @@ describe("getConfig", () => {
   beforeEach(() => {
     process.env = { ...ORIGINAL };
     delete process.env.IMMICH_UPLOAD_BASE_DIR;
+    delete process.env.IMMICH_EXPORT_DIR;
   });
 
   afterEach(() => {
@@ -152,5 +153,36 @@ describe("upload base directory config", () => {
     process.env.IMMICH_UPLOAD_BASE_DIR = link;
     const { getConfig } = await import("../src/config.js");
     expect(getConfig()).toHaveProperty("uploadBaseDir", realpathSync(root));
+  });
+
+  it("rejects a relative export root", async () => {
+    process.env.IMMICH_EXPORT_DIR = "relative/exports";
+    const { getConfig } = await import("../src/config.js");
+    expect(() => getConfig()).toThrow(/IMMICH_EXPORT_DIR.*absolute/);
+  });
+
+  it("rejects a missing export root clearly", async () => {
+    process.env.IMMICH_EXPORT_DIR = path.join(dir, "missing");
+    const { getConfig } = await import("../src/config.js");
+    expect(() => getConfig()).toThrow(/IMMICH_EXPORT_DIR.*existing directory/);
+  });
+
+  it("rejects a file as export root", async () => {
+    const file = path.join(dir, "file");
+    writeFileSync(file, "data");
+    process.env.IMMICH_EXPORT_DIR = file;
+    const { getConfig } = await import("../src/config.js");
+    expect(() => getConfig()).toThrow(/IMMICH_EXPORT_DIR.*directory/);
+  });
+
+  it("resolves a symlinked export root at startup and leaves it unset by default", async () => {
+    const root = path.join(dir, "exports");
+    mkdirSync(root);
+    const link = path.join(dir, "exports-link");
+    symlinkSync(root, link);
+    const { getConfig } = await import("../src/config.js");
+    expect(getConfig().exportDir).toBeUndefined();
+    process.env.IMMICH_EXPORT_DIR = link;
+    expect(getConfig()).toHaveProperty("exportDir", realpathSync(root));
   });
 });

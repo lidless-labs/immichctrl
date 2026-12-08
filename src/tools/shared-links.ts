@@ -5,17 +5,59 @@ import type { Config } from "../config.js";
 import { Uuid } from "../types.js";
 import { asMcpResponse, asMcpError, surfaceError, requireWrites, requireConfirm } from "./_util.js";
 
+interface SharedLinkLike {
+  id?: string;
+  type?: string;
+  description?: string | null;
+  expiresAt?: string | null;
+  allowDownload?: boolean;
+  allowUpload?: boolean;
+  showMetadata?: boolean;
+  createdAt?: string;
+  password?: string | null;
+  album?: { id?: string; assetCount?: number } | null;
+  assets?: unknown[] | null;
+}
+
+/**
+ * Allowlist projection of a shared link. The raw DTO carries the link's access
+ * key, token, password and slug, which must not reach a read-tier tool result.
+ * Only `immich_create_shared_link` returns the key, since handing back the new
+ * link is its purpose and it is write and confirm gated.
+ */
+export function summarizeSharedLink(link: unknown): Record<string, unknown> {
+  const l = (link ?? {}) as SharedLinkLike;
+  return {
+    id: l.id,
+    type: l.type,
+    description: l.description,
+    expiresAt: l.expiresAt,
+    allowDownload: l.allowDownload,
+    allowUpload: l.allowUpload,
+    showMetadata: l.showMetadata,
+    createdAt: l.createdAt,
+    albumId: l.album?.id,
+    // Album links carry their assets on the album, not on the link.
+    assetCount: Array.isArray(l.assets) && l.assets.length > 0 ? l.assets.length : (l.album?.assetCount ?? 0),
+    hasPassword: l.password != null,
+  };
+}
+
 export function registerSharedLinkTools(server: McpServer, config: Config): void {
-  server.tool("immich_list_shared_links", "List shared links.", {
+  server.tool("immich_list_shared_links", "List shared links (metadata only; the link key, token, password and slug are never returned).", {
     albumId: Uuid.optional(),
     id: Uuid.optional(),
   }, async (args) => {
-    try { return asMcpResponse(await sdk.getAllSharedLinks(args)); }
+    try {
+      const links = await sdk.getAllSharedLinks(args);
+      if (!Array.isArray(links)) throw new Error("unexpected response from getAllSharedLinks");
+      return asMcpResponse(links.map(summarizeSharedLink));
+    }
     catch (e) { return asMcpError(surfaceError(e)); }
   });
 
-  server.tool("immich_get_shared_link", "Get one shared link.", { id: Uuid }, async ({ id }) => {
-    try { return asMcpResponse(await sdk.getSharedLinkById({ id })); }
+  server.tool("immich_get_shared_link", "Get one shared link (metadata only; the link key, token, password and slug are never returned).", { id: Uuid }, async ({ id }) => {
+    try { return asMcpResponse(summarizeSharedLink(await sdk.getSharedLinkById({ id }))); }
     catch (e) { return asMcpError(surfaceError(e)); }
   });
 
@@ -51,7 +93,7 @@ export function registerSharedLinkTools(server: McpServer, config: Config): void
     try {
       requireWrites(config);
       requireConfirm("immich_update_shared_link", confirm);
-      return asMcpResponse(await sdk.updateSharedLink({ id, sharedLinkEditDto: rest as never }));
+      return asMcpResponse(summarizeSharedLink(await sdk.updateSharedLink({ id, sharedLinkEditDto: rest as never })));
     } catch (e) { return asMcpError(surfaceError(e)); }
   });
 

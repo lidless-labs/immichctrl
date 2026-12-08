@@ -1,7 +1,7 @@
-import { promises as fs } from "node:fs";
+import { promises as fs, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, it, expect } from "vitest";
+import { basename, join } from "node:path";
+import { afterAll, describe, it, expect } from "vitest";
 import { z } from "zod";
 import { installFakeSdk, resetFakeSdk, sdkCalls, mockSdkResponse, mockSdkResponses } from "./_fake-sdk.js";
 installFakeSdk();
@@ -13,7 +13,11 @@ import {
   RESTORE_NOTE,
 } from "../src/tools/duplicate-flows.js";
 
-const cfgRead = { baseUrl: "https://x/api", apiKey: "k", allowWrites: false, verifySsl: true };
+// CSV exports are confined to IMMICH_EXPORT_DIR, so every export fixture lives under this root.
+const EXPORT_ROOT = realpathSync(mkdtempSync(join(tmpdir(), "immich-mcp-export-root-")));
+afterAll(() => rmSync(EXPORT_ROOT, { recursive: true, force: true }));
+
+const cfgRead = { baseUrl: "https://x/api", apiKey: "k", allowWrites: false, verifySsl: true, exportDir: EXPORT_ROOT };
 const cfgWrite = { ...cfgRead, allowWrites: true };
 
 async function callTool(server: McpServer, name: string, args: Record<string, unknown> = {}) {
@@ -680,16 +684,16 @@ describe("duplicate-flows", () => {
           ],
         },
       ]);
-      const csvPath = join(tmpdir(), `immich-mcp-plan-${Date.now()}-${Math.random().toString(36).slice(2)}.csv`);
+      const csvPath = join(EXPORT_ROOT, `immich-mcp-plan-${Date.now()}-${Math.random().toString(36).slice(2)}.csv`);
       try {
         const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
         registerDuplicateFlowTools(server, cfgWrite);
         const out = await callTool(server, "immich_resolve_with_keep_strategy", {
           strategy: "byte_dupes_keep_oldest",
-          exportTo: csvPath,
+          exportTo: basename(csvPath),
         });
         const body = parsePayload(out);
-        expect(body.exportPath).toBe(csvPath);
+        expect(body.exportPath).toBe(basename(csvPath));
         expect(body.exportRowCount).toBe(2);
         const content = await fs.readFile(csvPath, "utf8");
         const lines = content.trim().split("\n");
@@ -715,41 +719,17 @@ describe("duplicate-flows", () => {
           ],
         },
       ]);
-      const csvPath = join(tmpdir(), `immich-mcp-refused-${Date.now()}.csv`);
+      const csvPath = join(EXPORT_ROOT, `immich-mcp-refused-${Date.now()}.csv`);
       const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
       registerDuplicateFlowTools(server, cfgRead);
       const out = await callTool(server, "immich_resolve_with_keep_strategy", {
         strategy: "byte_dupes_keep_oldest",
-        exportTo: csvPath,
+        exportTo: basename(csvPath),
       }) as ToolResult;
       expect(out.isError).toBe(true);
       expect(out.content[0]!.text).toMatch(/Writes disabled/);
       // And the file was NOT created.
       await expect(fs.stat(csvPath)).rejects.toThrow();
-    });
-
-    it("v0.4.1: exportTo to a path whose parent dir does not exist returns a clear error", async () => {
-      resetFakeSdk();
-      mockSdkResponse("getAllAlbums", []);
-      mockSdkResponse("getAssetDuplicates", [
-        {
-          duplicateId: "g1",
-          assets: [
-            mkAsset("k1", "a.jpg", 500, "2024-01-01T00:00:00Z"),
-            mkAsset("d1", "a.jpg", 500, "2024-06-01T00:00:00Z"),
-          ],
-        },
-      ]);
-      const missingDir = join(tmpdir(), `immich-mcp-nope-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-      const csvPath = join(missingDir, "plan.csv");
-      const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
-      registerDuplicateFlowTools(server, cfgWrite);
-      const out = await callTool(server, "immich_resolve_with_keep_strategy", {
-        strategy: "byte_dupes_keep_oldest",
-        exportTo: csvPath,
-      }) as ToolResult;
-      expect(out.isError).toBe(true);
-      expect(out.content[0]!.text).toMatch(/parent directory does not exist/);
     });
 
     it("v0.4.1: exportTo to an existing file fails with EEXIST (wx semantics)", async () => {
@@ -764,14 +744,14 @@ describe("duplicate-flows", () => {
           ],
         },
       ]);
-      const csvPath = join(tmpdir(), `immich-mcp-exists-${Date.now()}-${Math.random().toString(36).slice(2)}.csv`);
+      const csvPath = join(EXPORT_ROOT, `immich-mcp-exists-${Date.now()}-${Math.random().toString(36).slice(2)}.csv`);
       await fs.writeFile(csvPath, "pre-existing", "utf8");
       try {
         const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
         registerDuplicateFlowTools(server, cfgWrite);
         const out = await callTool(server, "immich_resolve_with_keep_strategy", {
           strategy: "byte_dupes_keep_oldest",
-          exportTo: csvPath,
+          exportTo: basename(csvPath),
         }) as ToolResult;
         expect(out.isError).toBe(true);
         expect(out.content[0]!.text).toMatch(/already exists/);
@@ -804,13 +784,13 @@ describe("duplicate-flows", () => {
           ],
         },
       ]);
-      const csvPath = join(tmpdir(), `immich-mcp-injection-${Date.now()}-${Math.random().toString(36).slice(2)}.csv`);
+      const csvPath = join(EXPORT_ROOT, `immich-mcp-injection-${Date.now()}-${Math.random().toString(36).slice(2)}.csv`);
       try {
         const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
         registerDuplicateFlowTools(server, cfgWrite);
         const out = await callTool(server, "immich_resolve_with_keep_strategy", {
           strategy: "byte_dupes_keep_oldest",
-          exportTo: csvPath,
+          exportTo: basename(csvPath),
         });
         expect((out as ToolResult).isError).toBeFalsy();
         const content = await fs.readFile(csvPath, "utf8");
@@ -1219,13 +1199,13 @@ describe("duplicate-flows", () => {
           ],
         },
       ]);
-      const csvPath = join(tmpdir(), `immich-mcp-flagged-csv-${Date.now()}-${Math.random().toString(36).slice(2)}.csv`);
+      const csvPath = join(EXPORT_ROOT, `immich-mcp-flagged-csv-${Date.now()}-${Math.random().toString(36).slice(2)}.csv`);
       try {
         const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
         registerDuplicateFlowTools(server, cfgWrite);
         const out = await callTool(server, "immich_resolve_with_keep_strategy", {
           strategy: "byte_dupes_keep_oldest",
-          exportTo: csvPath,
+          exportTo: basename(csvPath),
         });
         expect((out as ToolResult).isError).toBeFalsy();
         const content = await fs.readFile(csvPath, "utf8");
@@ -1840,14 +1820,14 @@ describe("duplicate-flows", () => {
           ],
         },
       });
-      const csvPath = join(tmpdir(), `immich-mcp-audit-${Date.now()}-${Math.random().toString(36).slice(2)}.csv`);
+      const csvPath = join(EXPORT_ROOT, `immich-mcp-audit-${Date.now()}-${Math.random().toString(36).slice(2)}.csv`);
       try {
         const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
         registerDuplicateFlowTools(server, cfgWrite);
-        const out = await callTool(server, "immich_audit_trash", { exportTo: csvPath }) as ToolResult;
+        const out = await callTool(server, "immich_audit_trash", { exportTo: basename(csvPath) }) as ToolResult;
         expect(out.isError).toBeFalsy();
         const body = parsePayload(out);
-        expect(body.exportPath).toBe(csvPath);
+        expect(body.exportPath).toBe(basename(csvPath));
         expect(body.exportRowCount).toBe(2);
         const content = await fs.readFile(csvPath, "utf8");
         const lines = content.trim().split("\n");
@@ -1870,10 +1850,10 @@ describe("duplicate-flows", () => {
           ],
         },
       });
-      const csvPath = join(tmpdir(), `immich-mcp-audit-refused-${Date.now()}.csv`);
+      const csvPath = join(EXPORT_ROOT, `immich-mcp-audit-refused-${Date.now()}.csv`);
       const server = new McpServer({ name: "immich-mcp", version: "0.0.0-test" });
       registerDuplicateFlowTools(server, cfgRead);
-      const out = await callTool(server, "immich_audit_trash", { exportTo: csvPath }) as ToolResult;
+      const out = await callTool(server, "immich_audit_trash", { exportTo: basename(csvPath) }) as ToolResult;
       expect(out.isError).toBe(true);
       expect(out.content[0]!.text).toMatch(/Writes disabled/);
       await expect(fs.stat(csvPath)).rejects.toThrow();
