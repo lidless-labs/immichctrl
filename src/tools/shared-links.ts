@@ -15,7 +15,7 @@ interface SharedLinkLike {
   showMetadata?: boolean;
   createdAt?: string;
   password?: string | null;
-  album?: { id?: string } | null;
+  album?: { id?: string; assetCount?: number } | null;
   assets?: unknown[] | null;
 }
 
@@ -37,7 +37,8 @@ export function summarizeSharedLink(link: unknown): Record<string, unknown> {
     showMetadata: l.showMetadata,
     createdAt: l.createdAt,
     albumId: l.album?.id,
-    assetCount: Array.isArray(l.assets) ? l.assets.length : 0,
+    // Album links carry their assets on the album, not on the link.
+    assetCount: Array.isArray(l.assets) && l.assets.length > 0 ? l.assets.length : (l.album?.assetCount ?? 0),
     hasPassword: l.password != null,
   };
 }

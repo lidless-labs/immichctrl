@@ -170,6 +170,12 @@ describe("shared link tools output", () => {
     expect(rows[1]).toMatchObject({ hasPassword: false, type: "INDIVIDUAL" });
   });
 
+  it("reports the album's asset count for album links, whose own assets list is empty", async () => {
+    mockSdkResponse("getSharedLinkById", link({ assets: [], album: { id: ALBUM, assetCount: 42 } }));
+    const text = await callAndRead("immich_get_shared_link", { id: LINK_ID });
+    expect(JSON.parse(text)).toMatchObject({ albumId: ALBUM, assetCount: 42 });
+  });
+
   it("immich_get_shared_link returns the same allowlist", async () => {
     mockSdkResponse("getSharedLinkById", link());
     const text = await callAndRead("immich_get_shared_link", { id: LINK_ID });

@@ -583,7 +583,7 @@ export function registerDuplicateFlowTools(server: McpServer, config: Config): v
       albumAware: z.boolean().optional(),
       detailLimit: z.number().int().min(1).max(500).optional(),
       webBaseUrl: webBaseUrlSchema.optional(),
-      exportTo: z.string().optional(),
+      exportTo: z.string().optional().describe("Optional CSV export. A bare .csv file name (no path separators), created inside IMMICH_EXPORT_DIR. Requires writes."),
       safetyMode: z.enum(["strict-checksum", "clip-name-size-time", "clip-only"]).optional(),
       matchMode: z.enum(["checksum", "name-size"]).optional(),
     },
@@ -1090,7 +1090,7 @@ export function registerDuplicateFlowTools(server: McpServer, config: Config): v
     "Cross-check every trashed asset against the active library. Reports orphans (trashed assets with no byte-identical sibling in active) so you can spot potentially-unique content before permanent deletion. Default matchMode: 'checksum' (true SHA1 byte-identity). 'name-size' is the v0.3-v0.4.1 heuristic.",
     {
       matchMode: z.enum(["checksum", "name-size"]).optional(),
-      exportTo: z.string().optional(),
+      exportTo: z.string().optional().describe("Optional CSV export. A bare .csv file name (no path separators), created inside IMMICH_EXPORT_DIR. Requires writes."),
       webBaseUrl: webBaseUrlSchema.optional(),
     },
     async (args) => {
