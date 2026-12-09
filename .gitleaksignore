@@ -1,0 +1,5 @@
+# Synthetic test fixture in tests/redaction-before-cap.test.ts. The test builds
+# its placeholder secret at runtime and registers it with the redactor. It is not
+# a real credential. The same declaration appears in two commits as the file moved.
+4a95dff3e2c2b3232a7c7d7a563504cf8f4a8759:tests/redaction-before-cap.test.ts:generic-api-key:13
+61f04b0babf07c3d2b9c87d35945cd2ff4e614b4:tests/redaction-before-cap.test.ts:generic-api-key:14
