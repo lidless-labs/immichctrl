@@ -1,0 +1,97 @@
+# Accepted osv-scanner advisories. Each entry has a reason and expires so it gets revisited.
+# The CI job fails again on any listed advisory after its ignoreUntil date.
+
+[[IgnoredVulns]]
+id = "GHSA-4w7w-66w2-5vf9"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vite 5.4.21, pulled in by vitest). Fix is vite 6.x; a dependency bump is out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-587h-7wmj-h5pm"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vite 5.4.21, pulled in by vitest). Fix is vite 6.x; a dependency bump is out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-698v-4r3x-3vcv"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vite 5.4.21, pulled in by vitest). Fix is vite 6.x; a dependency bump is out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-9jrq-w75r-8gcw"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vite 5.4.21, pulled in by vitest). Fix is vite 6.x; a dependency bump is out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-fx2h-pf6j-xcff"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vite 5.4.21, pulled in by vitest). Fix is vite 6.x; a dependency bump is out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-r825-w8mm-5pxw"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vite 5.4.21, pulled in by vitest). Fix is vite 6.x; a dependency bump is out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-rq7h-c2jc-7f22"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vite 5.4.21, pulled in by vitest). Fix is vite 6.x; a dependency bump is out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-v6wh-96g9-6wx3"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vite 5.4.21, pulled in by vitest). Fix is vite 6.x; a dependency bump is out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-5xrq-8626-4rwp"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vitest 2.1.9 chain: vitest, @vitest/mocker, tinypool, esbuild). Fix needs a vitest major upgrade, out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-82fw-gwwq-j7x9"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vitest 2.1.9 chain: vitest, @vitest/mocker, tinypool, esbuild). Fix needs a vitest major upgrade, out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-qxg6-89mg-rqv8"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vitest 2.1.9 chain: vitest, @vitest/mocker, tinypool, esbuild). Fix needs a vitest major upgrade, out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-5gmw-xhrv-c9v3"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vitest 2.1.9 chain: vitest, @vitest/mocker, tinypool, esbuild). Fix needs a vitest major upgrade, out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-85c8-ppgw-ccpr"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vitest 2.1.9 chain: vitest, @vitest/mocker, tinypool, esbuild). Fix needs a vitest major upgrade, out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-67mh-4wv8-2f99"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vitest 2.1.9 chain: vitest, @vitest/mocker, tinypool, esbuild). Fix needs a vitest major upgrade, out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-g7r4-m6w7-qqqr"
+ignoreUntil = 2027-01-15
+reason = "Dev dependency (vitest 2.1.9 chain: vitest, @vitest/mocker, tinypool, esbuild). Fix needs a vitest major upgrade, out of scope for this CI-only change. Follow-up: upgrade the test toolchain."
+
+[[IgnoredVulns]]
+id = "GHSA-ghv9-86vm-4v8m"
+ignoreUntil = 2027-01-15
+reason = "Runtime transitive dependency (cross-spawn 7.0.6). Fix is cross-spawn 7.1.x, a lockfile bump that this CI-only change does not make. Follow-up: refresh the lockfile."
+
+[[IgnoredVulns]]
+id = "GHSA-m6qr-m48x-3xhh"
+ignoreUntil = 2027-01-15
+reason = "Runtime transitive dependency (cross-spawn 7.0.6). Fix is cross-spawn 7.1.x, a lockfile bump that this CI-only change does not make. Follow-up: refresh the lockfile."
+
+[[IgnoredVulns]]
+id = "GHSA-w3gc-668g-rf8f"
+ignoreUntil = 2027-01-15
+reason = "Runtime transitive dependency (cross-spawn 7.0.6). Fix is cross-spawn 7.1.x, a lockfile bump that this CI-only change does not make. Follow-up: refresh the lockfile."
+
+[[IgnoredVulns]]
+id = "GHSA-mrhx-c7xc-m3w5"
+ignoreUntil = 2027-01-15
+reason = "Runtime dependency (zod 3.25.76). Fix is only published in zod 4.x, a major upgrade out of scope for this CI-only change. Follow-up: evaluate the zod 4 migration."
